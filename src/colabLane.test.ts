@@ -1465,6 +1465,35 @@ describe("polyglot-mcp Colab translation lane", () => {
     }
   }, 30_000);
 
+  it("(b.6) refuses PIN_OVERRIDE_IN_LIVE_RUN when POLYGLOT_TEST_SERVE_STOP_TIMEOUT_S (read by stop_writers) is set in a live run, with zero colab calls (#77)", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "polyglot-colab-livehook-servestop-"));
+    try {
+      const srcReadme = join(tmp, "README.md");
+      writeFileSync(srcReadme, SAMPLE_README, "utf-8");
+      // Live runs refuse volatile /tmp out-dirs, so place the out-dir on the persistent repo disk
+      const persistentOut = join(root, ".tmp-live-refusal-test-servestop-" + process.pid);
+      rmSync(persistentOut, { recursive: true, force: true });
+      const { stateDir, env } = makeFakeColabEnv(tmp, {
+        SDLAB_TEST_FAKE_COLAB: "0",
+        POLYGLOT_TEST_SERVE_STOP_TIMEOUT_S: "1",
+      });
+
+      try {
+        const res = await runLauncher(
+          ["--readme", srcReadme, "--card", "CPU", "--out-dir", persistentOut],
+          env,
+        );
+        expect(res.code).not.toBe(0);
+        expect(res.stderr).toContain("REFUSED: PIN_OVERRIDE_IN_LIVE_RUN:");
+        expect(existsSync(join(stateDir, "calls.log"))).toBe(false);
+      } finally {
+        rmSync(persistentOut, { recursive: true, force: true });
+      }
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 30_000);
+
   it("supports --dry and prints plan and cap-bound price without any colab call", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "polyglot-colab-dry-"));
     try {
@@ -2999,6 +3028,112 @@ describe("polyglot-mcp Colab translation lane", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   }, 180_000);
+
+  it("(fix3.ask74) the pre-run source staged for the nav-bar verify script never rides back in the downloaded result tar or bundle_extracted (#74)", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "polyglot-colab-fix3-ask74-"));
+    try {
+      ollamaState.digest = PINNED_DIGEST;
+      ollamaState.processor = "100% GPU";
+      ollamaState.sizeBytes = 17358640928;
+      ollamaState.sizeVramBytes = 17358640928;
+
+      const srcReadme = join(tmp, "README.md");
+      writeFileSync(srcReadme, SAMPLE_README, "utf-8");
+      const outDir = join(tmp, "out");
+      const { env } = makeFakeColabEnv(tmp);
+
+      const res = await runLauncher(
+        ["--readme", srcReadme, "--card", "CPU", "--out-dir", outDir, "--session", "polyglot-fix3-ask74"],
+        env,
+      );
+      expect(res.code).toBe(0);
+
+      // The downloaded tar (what the VM tarred from its out root for download) must not contain the
+      // staged pre-run source copy: it is staged under work_dir now, which is never tarred.
+      const bundlePath = join(outDir, "polyglot_translate_bundle.tar.gz");
+      expect(existsSync(bundlePath)).toBe(true);
+      const listRes = spawnSync(
+        pyBin,
+        ["-c", "import sys, tarfile\nprint('\\n'.join(tarfile.open(sys.argv[1]).getnames()))", bundlePath],
+        { encoding: "utf-8" },
+      );
+      expect(listRes.status).toBe(0);
+      const tarNames = listRes.stdout.split("\n").map((n) => n.replace(/^\.\//, ""));
+      expect(tarNames.some((n) => /pre_source_/.test(n))).toBe(false);
+
+      // Nor does it survive in the raw unpacked bundle_extracted/ directory on the local side.
+      const extractedDir = join(outDir, "bundle_extracted");
+      expect(existsSync(extractedDir)).toBe(true);
+      const extractedEntries = readdirSync(extractedDir);
+      expect(extractedEntries.some((n) => /pre_source_/.test(n))).toBe(false);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it("(fix3.ask73) TRANSLATION_FAILED is reachable when translate-all.mjs crashes before printing POLYGLOT_COMPLETE: the crash branch runs and sets the refusal code before the nav-bar verify script is ever invoked for that slot", () => {
+    const src = readFileSync(join(colabDir, "launch_translate.sh"), "utf-8");
+    const beginMarker = "<< 'RUNPYEOF'";
+    const begin = src.indexOf(beginMarker);
+    expect(begin).toBeGreaterThan(-1);
+    const bodyStart = src.indexOf("\n", begin) + 1;
+    const end = src.indexOf("\nRUNPYEOF\n", bodyStart);
+    expect(end).toBeGreaterThan(bodyStart);
+    const pySrc = src.slice(bodyStart, end + 1);
+    // Sanity: the crash check (sets TRANSLATION_FAILED and `continue`s) must appear in the source
+    // strictly before the nav-bar verify script is even constructed, let alone run.
+    const crashCheckIdx = pySrc.indexOf('if proc.returncode != 0 and "POLYGLOT_COMPLETE" not in');
+    const verifyScriptIdx = pySrc.indexOf("verify_script = (");
+    expect(crashCheckIdx).toBeGreaterThan(-1);
+    expect(verifyScriptIdx).toBeGreaterThan(-1);
+    expect(crashCheckIdx).toBeLessThan(verifyScriptIdx);
+
+    const tmp = mkdtempSync(join(tmpdir(), "polyglot-colab-fix3-ask73-"));
+    try {
+      const pyScript = join(tmp, "translate_loop.py");
+      writeFileSync(pyScript, pySrc, "utf-8");
+
+      const workDir = join(tmp, "work");
+      const scriptsDir = join(workDir, "scripts");
+      mkdirSync(scriptsDir, { recursive: true });
+      // A fake translate-all.mjs that crashes before it ever reaches its own POLYGLOT_COMPLETE print,
+      // so this exercises exactly the "proc.returncode != 0 and no POLYGLOT_COMPLETE" crash branch.
+      // It intentionally does not depend on dist/ or node_modules existing under work_dir: if the
+      // branch order were reversed (nav_check_proc checked first), that verify_script invocation
+      // would itself fail to import './dist/translateAll.js' (absent here) and mask this reason with
+      // a generic "verification script failed" one instead.
+      writeFileSync(
+        join(scriptsDir, "translate-all.mjs"),
+        "process.stderr.write('fake translate-all.mjs: forced crash before completion\\n');\nprocess.exit(1);\n",
+        "utf-8",
+      );
+
+      const inRoot = join(tmp, "readmes_in", "default");
+      mkdirSync(inRoot, { recursive: true });
+      writeFileSync(join(inRoot, "README.md"), SAMPLE_README, "utf-8");
+
+      const outRoot = join(tmp, "polyglot_out");
+      mkdirSync(outRoot, { recursive: true });
+      const stateDir = join(tmp, "polyglot_state");
+      mkdirSync(stateDir, { recursive: true });
+
+      const res = spawnSync(
+        pyBin,
+        [pyScript, workDir, join(tmp, "readmes_in"), outRoot, "translategemma:27b", "deadbeef", stateDir],
+        { encoding: "utf-8", timeout: 30_000 },
+      );
+
+      expect(res.status).toBe(1);
+      expect(res.stderr).toContain("REFUSED: TRANSLATION_FAILED:");
+      expect(res.stderr).toContain("translate-all.mjs exited 1 for default");
+
+      const failure = JSON.parse(readFileSync(join(outRoot, "remote_failure.json"), "utf-8"));
+      expect(failure.refusal_code).toBe("TRANSLATION_FAILED");
+      expect(failure.reason).toContain("translate-all.mjs exited 1 for default");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 30_000);
 });
 
 describe("fix2: cleanup_on_exit kills tracked pids", () => {

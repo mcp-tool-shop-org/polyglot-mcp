@@ -55,7 +55,7 @@ PINNED_TRANSLATE_ALL_SHA="85981cb0b5a5b22fc1336c9d8c69b8b6ec81dfb77f31af396ef802
 PINNED_TRANSLATE_README_SHA="6d344ef104c49f8bbb47d76bd31efed370424fb4fce32332fd51fcf90de914f9"
 PINNED_PACKAGE_JSON_SHA="b44be412af7a8716d3bf562fa411f941a039d910a258e9ab0444971003423312"
 PINNED_PACKAGE_LOCK_SHA="874dfbd6bebee8d11b046174c13b20ae92873672d1ab13062dd077e76bebe7d7"
-PINNED_SELF_SHA="5a3cd15e5bb94bd21f22ea352591839f44e40a9ba69a69a6f8853e3cd5224af3"
+PINNED_SELF_SHA="ad005e5753813f82e1cab786cd6b2f0616a9a20144307d0754bedd29b39fe208"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -1791,6 +1791,14 @@ if staging_root.exists():
     shutil.rmtree(staging_root)
 staging_root.mkdir(parents=True, exist_ok=True)
 
+# The pre-run source README is staged here only so the nav-bar verify script (below) can read it as a
+# file argument; it is not a deliverable. work_dir is never tarred for download (only out_root is), so a
+# staged copy of the input never rides back in the result bundle (#74).
+pre_source_stage_dir = work_dir / "_pre_source_stage"
+if pre_source_stage_dir.exists():
+    shutil.rmtree(pre_source_stage_dir)
+pre_source_stage_dir.mkdir(parents=True, exist_ok=True)
+
 slots = sorted(p for p in in_root.iterdir() if p.is_dir())
 single_slot = len(slots) == 1 and slots[0].name == "default"
 
@@ -1802,7 +1810,7 @@ refused_root = out_root / "refused_raw"
 for slot in slots:
     src_readme = slot / "README.md"
     pre_run_source_md = src_readme.read_text(encoding="utf-8")
-    (out_root / f"pre_source_{slot.name}.md").write_text(pre_run_source_md, encoding="utf-8")
+    (pre_source_stage_dir / f"pre_source_{slot.name}.md").write_text(pre_run_source_md, encoding="utf-8")
     input_sha = "sha256:" + hashlib.sha256(src_readme.read_bytes()).hexdigest()
     t0 = time.monotonic()
     # One slot per language on the server, so the languages decode side by side instead of queueing on one slot.
@@ -1982,7 +1990,7 @@ for slot in slots:
             "-e",
             verify_script,
             str(slot),
-            str(out_root / f"pre_source_{slot.name}.md"),
+            str(pre_source_stage_dir / f"pre_source_{slot.name}.md"),
             str(src_readme),
             str(summary_path),
         ],
@@ -2199,6 +2207,10 @@ manifest = {
 (out_root / "readme_results.json").write_text(
     json.dumps({"complete": True, "window_status": window_status, "readmes": readme_results}, indent=2) + "\n",
     encoding="utf-8", newline="\n")
+
+# Every slot's pre-run source has now been read by its verify_script call; the staged copy outside
+# out_root (#74) has no further use either way this window ends.
+shutil.rmtree(pre_source_stage_dir, ignore_errors=True)
 
 if total_passed == 0:
     (out_root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
