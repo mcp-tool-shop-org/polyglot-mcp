@@ -17,6 +17,14 @@
  *                   done (DONE_AFTER_SILENCE) and killed (default 15, or
  *                   POLYGLOT_SILENCE_TIMEOUT_MS in ms)
  * --no-nav-bar      Skip language nav bar injection
+ * --languages=CODE1,CODE2
+ *                   Only (re-)translate this comma-separated subset of target
+ *                   language codes this run (default: all 7). Every other
+ *                   target language already linked in the source README's nav
+ *                   bar, with a README.<file>.md on disk that still passes
+ *                   structural verification against the source, is kept in
+ *                   the nav bar and reported "kept-linked" rather than
+ *                   retranslated.
 
  * --on-lost-span=fail|report
  *                   When a protected span (inline code, a protected term, an
@@ -50,9 +58,13 @@ import {
   DEFAULT_POST_WRITE_SILENCE_MS,
   DONE_AFTER_SILENCE,
   checkSourceNavBar,
+  computeSourceContentHash,
   doesReceiptMatchDisk,
+  expectedReceiptBasenames,
   parseWriteReceipt,
+  resolveKeptLinkedLanguages,
   resolveNavBarLangCodes,
+  upsertSourceShaMarker,
   verifyTranslatedFile,
 } from "../dist/translateAll.js";
 
@@ -61,7 +73,7 @@ const __dirname = dirname(__filename);
 const translateScript = resolve(__dirname, "translate-readme.mjs");
 
 const USAGE =
-  "Usage: node scripts/translate-all.mjs <readme-path> [--fast] [--no-cache] [--cache-clear] [--concurrency=N] [--timeout=S] [--silence-timeout=S] [--no-nav-bar] [--on-lost-span=fail|report] [--on-untranslated=fail|report] [--help]";
+  "Usage: node scripts/translate-all.mjs <readme-path> [--fast] [--no-cache] [--cache-clear] [--concurrency=N] [--timeout=S] [--silence-timeout=S] [--no-nav-bar] [--languages=CODE1,CODE2] [--on-lost-span=fail|report] [--on-untranslated=fail|report] [--help]";
 
 const rawArgv = process.argv.slice(2);
 if (rawArgv.includes("--help") || rawArgv.includes("-h")) {
@@ -75,6 +87,7 @@ if (rawArgv.includes("--help") || rawArgv.includes("-h")) {
   console.log("  --timeout=S                 Per-language child timeout in seconds (default 900; or POLYGLOT_TIMEOUT_MS in ms)");
   console.log("  --silence-timeout=S         Post-receipt silence window in seconds (default 15; or POLYGLOT_SILENCE_TIMEOUT_MS in ms)");
   console.log("  --no-nav-bar                Skip language nav bar injection");
+  console.log("  --languages=CODE1,CODE2     Only (re-)translate this subset of target languages this run; the rest are kept-linked");
   console.log("  --on-lost-span=fail|report  Policy when a protected span is missing (default: fail)");
   console.log("  --on-untranslated=fail|report  Policy when prose comes back in English (default: fail)");
   console.log("  --help, -h                  Print this help message and exit 0");
@@ -123,7 +136,30 @@ const ALL_LANGUAGES = [
   { code: "pt", name: "Portuguese", label: "Português (BR)", file: "pt-BR" },
 ];
 
-const LANGUAGES = ALL_LANGUAGES;
+// Parse --languages=CODE1,CODE2 (a partial re-run of just this subset; every
+// other target language is left untouched and, if already linked and still
+// valid, reported "kept-linked" — polyglot-mcp#68).
+const languagesFlag = flags.find((f) => f.startsWith("--languages="));
+let LANGUAGES = ALL_LANGUAGES;
+if (languagesFlag) {
+  const requested = languagesFlag
+    .slice("--languages=".length)
+    .split(",")
+    .map((c) => c.trim().toLowerCase())
+    .filter((c) => c.length > 0);
+  const known = new Set(ALL_LANGUAGES.map((l) => l.code));
+  const unknown = requested.filter((c) => !known.has(c));
+  if (unknown.length > 0) {
+    console.error(`Unknown --languages code(s): ${unknown.join(", ")} (known: ${ALL_LANGUAGES.map((l) => l.code).join(", ")})`);
+    process.exit(1);
+  }
+  const requestedSet = new Set(requested);
+  LANGUAGES = ALL_LANGUAGES.filter((l) => requestedSet.has(l.code));
+  if (LANGUAGES.length === 0) {
+    console.error("--languages matched no target language");
+    process.exit(1);
+  }
+}
 
 // Parse --concurrency=N flag (default 2, max 3). A host with a server that has one Ollama slot per language
 // (the Colab lane) raises the ceiling with POLYGLOT_MAX_CONCURRENCY; it never exceeds the language count.
@@ -185,6 +221,7 @@ const passFlags = [
       !f.startsWith("--silence-timeout=") &&
       !f.startsWith("--post-write-silence=") &&
       !f.startsWith("--silence=") &&
+      !f.startsWith("--languages=") &&
       f !== "--no-nav-bar" &&
       !f.startsWith("--on-lost-span") &&
       !f.startsWith("--on-untranslated"),
@@ -428,7 +465,12 @@ for (const r of results) {
     }
     continue;
   }
-  const verification = verifyTranslatedFile(filePath, sourceMarkdown, receipt);
+  const verification = verifyTranslatedFile(
+    filePath,
+    sourceMarkdown,
+    receipt,
+    lang ? expectedReceiptBasenames(lang) : undefined,
+  );
   r.file = expectedFile;
   if (verification.verified) {
     verifiedThisRunCodes.add(r.lang);
@@ -442,16 +484,14 @@ for (const r of results) {
     r.failedChecks = verification.failedChecks;
     r.failed_checks = verification.failedChecks;
     r.verificationError = verification.failedChecks.join("; ");
-    if (verification.failedChecks.includes("receipt_sha_mismatch")) {
+    if (
+      verification.failedChecks.includes("receipt_sha_mismatch") ||
+      verification.failedChecks.includes("receipt_path_mismatch")
+    ) {
       rejectedReceiptCodes.add(r.lang);
     }
   }
 }
-
-
-failed = results.filter(
-  (r) => r.status === "error" || r.status === "written-after-error" || r.status === "written-unverified",
-).length;
 
 // Build the nav bar from all target languages (ALL_LANGUAGES): verified receipts
 // from this run, plus files that were already linked in the source bar and still
@@ -463,6 +503,32 @@ const navBarLangCodes = resolveNavBarLangCodes(
   ALL_LANGUAGES,
   rejectedReceiptCodes,
 );
+
+// A partial re-run (--languages=) only attempts a subset of ALL_LANGUAGES this
+// invocation (ranThisRunCodes). Any other target language that stayed in the
+// resolved nav bar set above did so only because it was already linked, still
+// exists, and still passes structural verification against the source — report
+// it "kept-linked" (not "written-unverified") and never count it against
+// `failed` (polyglot-mcp#68). Also flags "stale-source": a kept file whose
+// embedded source-sha marker no longer matches the current source's content,
+// without dropping its link.
+const ranThisRunCodes = new Set(results.map((r) => r.lang));
+const keptLinked = resolveKeptLinkedLanguages(readmeDir, sourceMarkdown, navBarLangCodes, ranThisRunCodes, ALL_LANGUAGES);
+for (const info of keptLinked) {
+  const lang = ALL_LANGUAGES.find((l) => l.code === info.lang);
+  results.push({
+    lang: info.lang,
+    name: lang?.name ?? info.lang,
+    status: "kept-linked",
+    time: "0.0",
+    file: info.file,
+    staleSource: info.staleSource,
+  });
+}
+
+failed = results.filter(
+  (r) => r.status === "error" || r.status === "written-after-error" || r.status === "written-unverified",
+).length;
 
 // --- Inject language nav bar into all READMEs ---
 if (!noNavBar) {
@@ -558,6 +624,26 @@ if (!noNavBar) {
   }
 }
 
+// Stamp every language verified this run with a polyglot:source-sha256 marker
+// (the hash of the source README with its nav bar stripped) so a later partial
+// re-run can tell this file apart from one whose source prose has since moved
+// on (polyglot-mcp#68 "stale-source"). Independent of --no-nav-bar: a kept,
+// not-rerun language's marker is left untouched (it is only read, in
+// resolveKeptLinkedLanguages above), so this never overwrites the signal a
+// partial re-run relies on.
+const sourceContentHash = computeSourceContentHash(sourceMarkdown);
+for (const code of verifiedThisRunCodes) {
+  const lang = ALL_LANGUAGES.find((l) => l.code === code);
+  if (!lang) continue;
+  const filePath = resolve(readmeDir, `README.${lang.file ?? lang.code}.md`);
+  if (!existsSync(filePath)) continue;
+  const content = readFileSync(filePath, "utf-8");
+  const updated = upsertSourceShaMarker(content, sourceContentHash);
+  if (updated !== content) {
+    writeFileSync(filePath, updated, "utf-8");
+  }
+}
+
 // Backstop: check that the source README's language nav bar lists every target
 // language in the resolved nav-bar set across ALL_LANGUAGES (polyglot-mcp#65).
 let navBarCheck = { ok: true, written: [], presentInNavBar: [], missingFromNavBar: [] };
@@ -573,6 +659,8 @@ const totalElapsed = ((Date.now() - totalStart) / 1000).toFixed(1);
 const doneAfterSilenceResults = results.filter((r) => r.outcome === DONE_AFTER_SILENCE);
 const writtenAfterErrorResults = results.filter((r) => r.status === "written-after-error");
 const unverifiedResults = results.filter((r) => r.status === "written-unverified");
+const keptLinkedResults = results.filter((r) => r.status === "kept-linked");
+const staleSourceResults = results.filter((r) => r.staleSource === true);
 
 // Emit structured summary
 console.log("");
@@ -591,9 +679,10 @@ console.log(JSON.stringify({
   languages: results.length,
   // A language marked "lost-span", "untranslated", "written-after-error", or "written-unverified" is not a clean
   // success: the model returned text, but a gate refused it. (A lost-span language used to be counted here, so a
-  // README with 12 lost code spans reported 7/7 succeeded.)
+  // README with 12 lost code spans reported 7/7 succeeded.) "kept-linked" is not a clean success either, but it is
+  // not a failure: it is an already-linked, still-valid translation a partial re-run (--languages=) left untouched.
   succeeded: results.filter((r) => r.status === "ok").length,
-  modelReturned: results.filter((r) => r.status !== "error").length,
+  modelReturned: results.filter((r) => r.status !== "error" && r.status !== "kept-linked").length,
   doneAfterSilence: doneAfterSilenceResults.map((r) => r.lang),
   untranslatedLanguages: results.filter((r) => r.status === "untranslated").length,
   writtenAfterError: writtenAfterErrorResults.map((r) => r.lang),
@@ -603,6 +692,18 @@ console.log(JSON.stringify({
     failedChecks: r.failedChecks,
     failed_checks: r.failedChecks,
   })),
+  // "kept-linked" (polyglot-mcp#68): already-linked, still-structurally-valid languages a partial re-run
+  // (--languages=) did not retranslate this invocation. Never counted in `failed`. `staleSource` is set when the
+  // kept file's polyglot:source-sha256 marker no longer matches the current source's content — the link is kept
+  // either way; this only flags that the translation may now be out of date with the English prose.
+  keptLinked: keptLinkedResults.map((r) => ({
+    lang: r.lang,
+    file: r.file,
+    staleSource: r.staleSource,
+  })),
+  // Every result (of any status, kept-linked included) currently flagged staleSource — a convenience view over
+  // `results`/`keptLinked` so a caller does not have to filter the full result list itself.
+  staleSource: staleSourceResults.map((r) => ({ lang: r.lang, file: r.file })),
   failed,
   totalTime: `${totalElapsed}s`,
   onLostSpan,
@@ -646,6 +747,25 @@ if (unverifiedResults.length > 0) {
   );
   for (const r of unverifiedResults) {
     console.error(`  - ${r.lang} (${r.name}, ${r.file}): ${r.failedChecks.join("; ")}`);
+  }
+}
+
+if (keptLinkedResults.length > 0) {
+  console.error(
+    `\n↻ ${keptLinkedResults.length} language(s) kept from an earlier run (status: kept-linked, included in nav bar, not retranslated this invocation):`,
+  );
+  for (const r of keptLinkedResults) {
+    const staleNote = r.staleSource ? " — ⚠ stale-source: the English README has changed since this translation was last written" : "";
+    console.error(`  - ${r.lang} (${r.name}, ${r.file})${staleNote}`);
+  }
+}
+
+if (staleSourceResults.length > 0) {
+  console.error(
+    `\n⚠ ${staleSourceResults.length} language(s) flagged stale-source (kept in the nav bar; consider retranslating with --languages=${staleSourceResults.map((r) => r.lang).join(",")}):`,
+  );
+  for (const r of staleSourceResults) {
+    console.error(`  - ${r.lang} (${r.name}, ${r.file})`);
   }
 }
 
