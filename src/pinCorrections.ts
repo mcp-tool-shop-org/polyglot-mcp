@@ -99,7 +99,7 @@ export function pinCorrections(
   for (const { unit, target } of aligned) {
     let current = currentTranslation(unit, lang, model, terms, cache, getPin(pins, unit.text, lang));
     if (current !== undefined && slugMap.size > 0) {
-      current = rewriteAnchors(current, slugMap);
+      current = rewriteAnchors(current, slugMap, unit.text);
     }
     if (current === undefined) {
       // An English prose segment that the model returned untranslated is never

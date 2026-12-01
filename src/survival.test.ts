@@ -186,6 +186,25 @@ describe("survival check — table-cell numbers", () => {
     expect(cellNumbersMatch("1,000 of 2,000", "2 000 dont 1 000")).toBe(true);
     expect(cellNumbersMatch("0.25 s", "0,25 s")).toBe(true);
   });
+
+  it("accepts a digit the translation adds for a source number spelled out as a word (#53)", () => {
+    expect(cellNumbersMatch("one level", "1 レベル")).toBe(true);
+    expect(cellNumbersMatch("two options", "2 つのオプション")).toBe(true);
+    expect(checkSurvival(table("one level"), table("1 レベル"), { lang: "ja", terms: NO_COUNTS })).toEqual([]);
+    expect(checkSurvival(table("two options"), table("2 つのオプション"), { lang: "ja", terms: NO_COUNTS })).toEqual([]);
+  });
+
+  it("still flags an extra number that does not match the spelled-out source value (#53)", () => {
+    expect(cellNumbersMatch("one level", "3 レベル")).toBe(false);
+    const lost = checkSurvival(table("one level"), table("3 レベル"), { lang: "ja", terms: NO_COUNTS });
+    expect(lost).toEqual([{ lang: "ja", segment: "one level", span: "(no numbers)", kind: "number", found: "3" }]);
+  });
+
+  it("still flags a dropped digit from the source, word numbers notwithstanding (#53)", () => {
+    expect(cellNumbersMatch("10 ms", "数ミリ秒")).toBe(false);
+    const lost = checkSurvival(table("10 ms"), table("数ミリ秒"), { lang: "ja", terms: NO_COUNTS });
+    expect(lost).toEqual([{ lang: "ja", segment: "10 ms", span: "10", kind: "number", found: "(no numbers)" }]);
+  });
 });
 
 describe("survival check — fenced blocks and inline code counts", () => {
