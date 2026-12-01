@@ -882,6 +882,55 @@ function killHungPids(stateDir: string) {
   }
 }
 
+/**
+ * `wall_watcher_pid.txt` / `launcher_pid.txt` hold the pids launch_translate.sh captured with
+ * bash's `$!` / `$$`. On Windows those are MSYS (git-bash) pids, not native Windows pids, so they
+ * must be probed/killed through bash's own `kill`, the same way launch_translate.sh and
+ * colab_window.sh do, not via Node's `process.kill`.
+ */
+function isBashPidAlive(pid: number): boolean {
+  const r = spawnSync(bashBin, ["-c", `kill -0 ${pid} 2>/dev/null`]);
+  return r.status === 0;
+}
+
+function killBashPidTreeOnce(pid: number): void {
+  spawnSync(bashBin, ["-c", `pkill -9 -P ${pid} 2>/dev/null; kill -9 ${pid} 2>/dev/null; exit 0`]);
+}
+
+/**
+ * Reads `wall_watcher_pid.txt` (and `launcher_pid.txt`, if still alive) out of `outDir` and kills
+ * those process trees, blocking until each one is confirmed dead (bounded by `timeoutMs`).
+ *
+ * MUST run before the temp dir holding the fake `colab` CLI is deleted (`rmDirRetry`/`rmSync`):
+ * a detached wall watcher that is still mid-`colab stop` when `tmp/bin` disappears falls through
+ * to any real `colab` on PATH (#71). Every test that can leave a detached wall watcher behind
+ * (the launcher process killed out from under it, bypassing its own `cleanup_on_exit` trap which
+ * would otherwise have reaped the watcher itself) must call this in its `finally`, before tearing
+ * down `tmp`.
+ */
+function killWatcherAndLauncherPids(outDir: string, timeoutMs = 10_000): void {
+  const pids: number[] = [];
+  for (const name of ["wall_watcher_pid.txt", "launcher_pid.txt"]) {
+    const pidFile = join(outDir, name);
+    if (!existsSync(pidFile)) continue;
+    const raw = readFileSync(pidFile, "utf-8").trim();
+    const pid = parseInt(raw, 10);
+    if (!Number.isNaN(pid) && pid > 0 && !pids.includes(pid)) {
+      pids.push(pid);
+    }
+  }
+  for (const pid of pids) {
+    killBashPidTreeOnce(pid);
+  }
+  const deadline = Date.now() + timeoutMs;
+  for (const pid of pids) {
+    while (Date.now() < deadline && isBashPidAlive(pid)) {
+      killBashPidTreeOnce(pid);
+      spawnSync(pyBin, ["-c", "import time; time.sleep(0.1)"]);
+    }
+  }
+}
+
 function runLauncher(args: string[], env: Record<string, string>): Promise<{ code: number | null; stdout: string; stderr: string }> {
   const normArgs = args.map((a) => (a.includes("\\") ? a.replace(/\\/g, "/") : a));
   return new Promise((done) => {
@@ -2070,10 +2119,99 @@ describe("polyglot-mcp Colab translation lane", () => {
       expect(win.stop_path).toBe("watcher");
       expect(win.watcher_wait).toBe("launcher_gone_pre_trip");
     } finally {
+      // The launcher was SIGKILL'd (FAKE_COLAB_KILL_LAUNCHER_PRE_TRIP), so its own cleanup_on_exit
+      // trap never ran to reap the detached wall watcher: kill it (and the launcher, if anything of
+      // it lingers) before deleting tmp, or a still-running watcher's `colab stop` falls through to
+      // a real `colab` once tmp/bin is gone (#71).
+      killWatcherAndLauncherPids(outDir);
       killHungPids(stateDir);
-      rmSync(tmp, { recursive: true, force: true });
+      rmDirRetry(tmp);
     }
   }, 60_000);
+
+  it("(regr71) #71 regression: tearing down right after the launcher dies (before the detached wall watcher finishes on its own) still leaves no watcher alive, and it never falls through to a `colab` found later on PATH", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "polyglot-colab-regr71-"));
+    const outDir = join(tmp, "out");
+    // A second `colab` placed *after* the fake bin dir on PATH, exactly where a real system-wide
+    // `colab` CLI would sit on a developer's or CI machine. It is never a real CLI and never talks
+    // to any network or GPU: it only records that something resolved it. If this file is ever
+    // invoked, a `colab` call fell through past the fake bin dir -- the exact #71 failure mode.
+    const decoyDir = join(tmp, "decoy_bin");
+    mkdirSync(decoyDir, { recursive: true });
+    const decoyMarker = join(tmp, "decoy_colab_invoked.txt");
+    const binDir = join(tmp, "bin");
+    if (process.platform === "win32") {
+      const decoyColab = join(decoyDir, "colab.cmd");
+      writeFileSync(decoyColab, `@echo off\r\n>>"${decoyMarker}" echo invoked\r\nexit /b 0\r\n`, "utf-8");
+    } else {
+      const decoyColab = join(decoyDir, "colab");
+      writeFileSync(decoyColab, `#!/usr/bin/env bash\necho invoked >> "${decoyMarker}"\nexit 0\n`, "utf-8");
+      chmodSync(decoyColab, 0o755);
+    }
+
+    const { stateDir, env: baseEnv } = makeFakeColabEnv(tmp, {
+      FAKE_COLAB_OUT_DIR: outDir.replace(/\\/g, "/"),
+      FAKE_COLAB_KILL_LAUNCHER_PRE_TRIP: "1",
+      SDLAB_TEST_DOWNLOAD_TIMEOUT_S: "2",
+      SDLAB_TEST_KILL_GRACE_S: "1",
+      SDLAB_TEST_STOP_TIMEOUT_S: "2",
+    });
+    // The decoy directory sits after the fake bin dir, the same relative order a real `colab`
+    // would occupy on PATH: invisible as long as the fake `colab` resolves first.
+    const env = { ...baseEnv, PATH: `${baseEnv.PATH}${delimiter}${decoyDir}` };
+
+    try {
+      const srcReadme = join(tmp, "README.md");
+      writeFileSync(srcReadme, SAMPLE_README, "utf-8");
+
+      const res = await runLauncher(
+        [
+          "--readme",
+          srcReadme,
+          "--card",
+          "CPU",
+          "--wall-s",
+          "30",
+          "--grace-s",
+          "2",
+          "--out-dir",
+          outDir,
+          "--session",
+          "polyglot-regr71",
+        ],
+        env,
+      );
+      // FAKE_COLAB_KILL_LAUNCHER_PRE_TRIP SIGKILLs the launcher out from under itself, so
+      // `runLauncher` resolves as soon as the *launcher* process dies -- deliberately not waiting
+      // for the independent, detached wall watcher to notice and finish its own escalation. This is
+      // the exact "abort/teardown runs before the watcher naturally exits" scenario #71 describes.
+      expect(res.code).not.toBe(0);
+
+      const pidFile = join(outDir, "wall_watcher_pid.txt");
+      expect(existsSync(pidFile)).toBe(true);
+      const watcherPid = parseInt(readFileSync(pidFile, "utf-8").trim(), 10);
+      expect(Number.isNaN(watcherPid)).toBe(false);
+      expect(watcherPid).toBeGreaterThan(0);
+      // The detached watcher is still busy noticing the launcher's death and escalating (it has not
+      // had time to finish on its own): this is the live race #71 describes, not a no-op.
+      expect(isBashPidAlive(watcherPid)).toBe(true);
+
+      // Run the same teardown every watcher test's `finally` now runs before deleting tmp.
+      killWatcherAndLauncherPids(outDir);
+
+      // The detached wall watcher recorded in wall_watcher_pid.txt is confirmed dead...
+      expect(isBashPidAlive(watcherPid)).toBe(false);
+
+      // ...so it is now safe to remove the fake `colab` bin dir: nothing is left alive to re-resolve
+      // `colab` through the decoy entry still sitting later on PATH.
+      rmDirRetry(binDir);
+      await new Promise((r) => setTimeout(r, 1000));
+      expect(existsSync(decoyMarker)).toBe(false);
+    } finally {
+      killHungPids(stateDir);
+      rmDirRetry(tmp);
+    }
+  }, 30_000);
 
   it("(ask3.2) mutation 2 — launcher killed mid-cleanup: wall watcher detects launcher death during salvage after cleanup_started.txt, stops session on escalated_launcher_gone, and logs STOP", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "polyglot-colab-mut2-midcleanup-"));
@@ -2136,8 +2274,11 @@ describe("polyglot-mcp Colab translation lane", () => {
       expect(win.stop_path).toBe("watcher");
       expect(win.watcher_wait).toBe("escalated_launcher_gone");
     } finally {
+      // Same reasoning as (ask3.1): FAKE_COLAB_KILL_LAUNCHER_MID_CLEANUP SIGKILLs the launcher, so
+      // only the detached wall watcher can still be alive here. Reap it before tmp is gone (#71).
+      killWatcherAndLauncherPids(outDir);
       killHungPids(stateDir);
-      rmSync(tmp, { recursive: true, force: true });
+      rmDirRetry(tmp);
     }
   }, 60_000);
 
@@ -2264,6 +2405,11 @@ describe("polyglot-mcp Colab translation lane", () => {
         }
         await new Promise((r) => setTimeout(r, 100));
       }
+      // window.json appearing only means the watcher (or the launcher's own trap) finished the
+      // colab calls that write it; the watcher's own bash process can still be winding down for a
+      // moment after that. Reap it (and the launcher, if anything is left of it) before tmp/bin is
+      // deleted below, so a slow-to-exit watcher never resolves `colab` outside the fake PATH (#71).
+      killWatcherAndLauncherPids(outDir);
       killHungPids(stateDir);
       rmDirRetry(tmp);
     }
@@ -2512,8 +2658,11 @@ describe("polyglot-mcp Colab translation lane", () => {
       expect(stopRow.sid).toBe("polyglot-fix1-ask1-killorder");
       expect(stopRow.alive_hung_pids).toEqual([]);
     } finally {
+      // FAKE_COLAB_KILL_LAUNCHER_PRE_TRIP SIGKILLs the launcher: its own cleanup_on_exit trap never
+      // runs, so only the detached wall watcher can still be alive. Reap it before tmp is gone (#71).
+      killWatcherAndLauncherPids(outDir);
       killHungPids(stateDir);
-      rmSync(tmp, { recursive: true, force: true });
+      rmDirRetry(tmp);
     }
   }, 60_000);
 
@@ -2573,6 +2722,10 @@ describe("polyglot-mcp Colab translation lane", () => {
         expect(winA.stop_path).toBe("watcher");
         expect(winA.watcher_wait).toBe("launcher_gone_pre_trip");
       } finally {
+        // The injected probe faults made the watcher treat the launcher as dead and escalate on its
+        // own (the launcher itself is still hung in `exec`, ignoring TERM, until the watcher's final
+        // sweep SIGKILLs it): reap both before the outer tmp is deleted below (#71).
+        killWatcherAndLauncherPids(outA);
         killHungPids(stateA);
       }
 
