@@ -8,7 +8,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { translateMarkdown, type TranslateMarkdownOptions } from "./translateMarkdown.js";
 import { Semaphore } from "./semaphore.js";
 import type { ProtectedTermSet } from "./protectedTerms.js";
@@ -53,6 +53,7 @@ export type CliLanguageStatus =
   | "untranslated"
   | "written-after-error"
   | "written-unverified"
+  | "kept-linked"
   | "error";
 
 /** Distinct outcome logged when a child printed a verified receipt and was killed after silence (#59). */
@@ -181,7 +182,7 @@ function isNavBarBlockAt(lines: string[], i: number): boolean {
   return false;
 }
 
-function stripLeadingNavBarLines(lines: string[]): string[] {
+export function stripLeadingNavBarLines(lines: string[]): string[] {
   let i = 0;
   while (i < lines.length) {
     if (lines[i].trim() === "") {
@@ -368,15 +369,33 @@ export function verifyTranslatedMarkdown(
 }
 
 /**
+ * The basename(s) a `POLYGLOT_WRITTEN` receipt's `path` is allowed to carry for a
+ * given target language. Almost every language has exactly one (`README.<code>.md`);
+ * Portuguese is the exception — `scripts/translate-readme.mjs` always writes
+ * `README.pt.md` first (the canonical target code `translate-all.mjs` passes its
+ * child), and `translate-all.mjs` renames that to `README.pt-BR.md` (`lang.file`)
+ * afterwards, so a receipt naming either form is the real file this run wrote.
+ */
+export function expectedReceiptBasenames(lang: TargetLanguage): string[] {
+  const names = new Set<string>([`README.${lang.code}.md`]);
+  if (lang.file) {
+    names.add(`README.${lang.file}.md`);
+  }
+  return Array.from(names);
+}
+
+/**
  * Verify a written `README.<lang>.md` file on disk against the source `README.md`:
  * must exist, have a `POLYGLOT_WRITTEN` receipt whose SHA-256 equals the current
- * on-disk SHA-256 (written during this run), be non-empty, and be structurally
- * whole against the source.
+ * on-disk SHA-256 (written during this run), name the file this language was
+ * expected to write (`expectedReceiptBasenames`, when given), be non-empty, and be
+ * structurally whole against the source.
  */
 export function verifyTranslatedFile(
   filePath: string,
   sourceMarkdown: string,
-  receipt?: WriteReceipt | string | null
+  receipt?: WriteReceipt | string | null,
+  expectedBasenames?: string[] | null
 ): TranslationVerificationResult {
   if (!existsSync(filePath)) {
     const srcStruct = parseMarkdownStructure(sourceMarkdown);
@@ -398,6 +417,7 @@ export function verifyTranslatedFile(
   const diskSha256 = createHash("sha256").update(diskBytes).digest("hex");
   const rawReceiptSha = typeof receipt === "string" ? receipt : receipt?.sha256;
   const receiptSha256 = rawReceiptSha?.trim().toLowerCase() || null;
+  const receiptPath = typeof receipt === "string" ? null : receipt?.path ?? null;
 
   const failedChecks: string[] = [];
   let writtenThisRun = false;
@@ -407,6 +427,18 @@ export function verifyTranslatedFile(
     failedChecks.push("receipt_sha_mismatch");
   } else {
     writtenThisRun = true;
+  }
+
+  // A receipt can carry a valid SHA-256 for the *wrong* file — e.g. a ja child's
+  // stdout interleaved with another language's POLYGLOT_WRITTEN line — which the
+  // SHA check alone cannot catch (two different files rarely share a hash, but a
+  // mismatched path is a stronger, cheap signal to check regardless).
+  if (receiptPath && expectedBasenames && expectedBasenames.length > 0) {
+    const receiptBasename = basename(receiptPath.replace(/\\/g, "/"));
+    if (!expectedBasenames.includes(receiptBasename)) {
+      failedChecks.push("receipt_path_mismatch");
+      writtenThisRun = false;
+    }
   }
 
   const candidateMarkdown = diskBytes.toString("utf-8");
@@ -472,6 +504,127 @@ export function resolveNavBarLangCodes(
   }
 
   return navBarCodes;
+}
+
+// ─── Stale-source marker (polyglot-mcp#68) ───────────────────────
+
+/**
+ * One HTML comment line, on its own, right after the top nav bar (or at the very
+ * top of the file when there is none): `<!-- polyglot:source-sha256=<64 hex> -->`.
+ * Written into a translated file whenever `scripts/translate-all.mjs` writes a
+ * verified translation for it, holding the SHA-256 of the *source* `README.md`'s
+ * content (nav bar stripped — see `computeSourceContentHash`) that translation was
+ * produced from. A later run compares this against the current source's hash to
+ * tell a kept, un-rerun translation that is still current from one whose source
+ * prose has since moved on (`"stale-source"` — see `resolveKeptLinkedLanguages`),
+ * without having to re-translate or drop it from the nav bar to find out.
+ */
+export const SOURCE_SHA_MARKER_RE = /^<!--\s*polyglot:source-sha256=([0-9a-f]{64})\s*-->\s*$/;
+
+/** Build a `polyglot:source-sha256` marker comment line for the given hex SHA-256. */
+export function buildSourceShaMarker(sha256: string): string {
+  return `<!-- polyglot:source-sha256=${sha256.trim().toLowerCase()} -->`;
+}
+
+/**
+ * Compute the SHA-256 of a source README's content with its top language nav bar
+ * block stripped (`parseMarkdownStructure`'s `bodyText`), so injecting or updating
+ * the nav bar across runs never changes this hash — only a change to the
+ * translatable content does.
+ */
+export function computeSourceContentHash(sourceMarkdown: string): string {
+  const body = parseMarkdownStructure(sourceMarkdown).bodyText;
+  return createHash("sha256").update(Buffer.from(body, "utf-8")).digest("hex");
+}
+
+/**
+ * Find the first `polyglot:source-sha256` marker comment anywhere in `markdown`
+ * and return its hex SHA-256 (lowercased), or `null` if there is none — a
+ * translation committed before this marker existed has none, and is never
+ * treated as stale for that reason alone (see `resolveKeptLinkedLanguages`).
+ */
+export function extractSourceShaMarker(markdown: string): string | null {
+  const normalized = markdown.replace(/\r\n/g, "\n");
+  for (const line of normalized.split("\n")) {
+    const m = SOURCE_SHA_MARKER_RE.exec(line.trim());
+    if (m) return m[1].toLowerCase();
+  }
+  return null;
+}
+
+/**
+ * Remove any existing `polyglot:source-sha256` marker line from `markdown` and
+ * insert a fresh one (for `sha256`) immediately after the top nav bar block, or
+ * at the very top when there is none. Idempotent: upserting twice with the same
+ * hash reproduces the same bytes.
+ */
+export function upsertSourceShaMarker(markdown: string, sha256: string): string {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const rest = stripLeadingNavBarLines(lines);
+  const navLines = lines.slice(0, lines.length - rest.length);
+  // stripLeadingNavBarLines also consumes the blank line(s) between the nav bar
+  // and whatever follows; drop them from navLines too so re-serializing with a
+  // fixed "\n\n" separator below is idempotent instead of growing on every call.
+  while (navLines.length > 0 && navLines[navLines.length - 1].trim() === "") {
+    navLines.pop();
+  }
+  const bodyLines = rest.filter((line) => !SOURCE_SHA_MARKER_RE.test(line.trim()));
+  while (bodyLines.length > 0 && bodyLines[0].trim() === "") {
+    bodyLines.shift();
+  }
+  const marker = buildSourceShaMarker(sha256);
+  const navText = navLines.join("\n");
+  const prefix = navText.length > 0 ? `${navText}\n\n` : "";
+  return `${prefix}${marker}\n\n${bodyLines.join("\n")}`;
+}
+
+/** One already-linked, not-rerun-this-run language kept in the nav bar, with its staleness against the current source. */
+export interface KeptLinkedLanguage {
+  lang: string;
+  file: string;
+  /** `true` only when the file carries a `polyglot:source-sha256` marker whose hash differs from the current source's. */
+  staleSource: boolean;
+  /** Current source's content hash (`computeSourceContentHash`), for reference. */
+  sourceHash: string;
+  /** The kept file's own marker hash, or `null` when it has none (never flagged stale). */
+  markerHash: string | null;
+}
+
+/**
+ * Resolve the "kept-linked" languages for this run (polyglot-mcp#68): target
+ * languages already included in the resolved nav bar set (`navBarLangCodes`,
+ * from `resolveNavBarLangCodes`) that were **not** attempted this run
+ * (`ranThisRunCodes`) — i.e. an already-linked, still-structurally-valid
+ * translation a partial re-run left untouched. For each, checks the kept file's
+ * `polyglot:source-sha256` marker (if any) against the current source's content
+ * hash and reports `staleSource` without excluding it from the nav bar.
+ */
+export function resolveKeptLinkedLanguages(
+  readmeDir: string,
+  sourceMarkdown: string,
+  navBarLangCodes: Iterable<string>,
+  ranThisRunCodes: Iterable<string>,
+  languages: TargetLanguage[] = TRANSLATE_ALL_LANGUAGES
+): KeptLinkedLanguage[] {
+  const navSet = new Set(Array.from(navBarLangCodes, (c) => c.toLowerCase()));
+  const ranSet = new Set(Array.from(ranThisRunCodes, (c) => c.toLowerCase()));
+  const sourceHash = computeSourceContentHash(sourceMarkdown);
+  const out: KeptLinkedLanguage[] = [];
+
+  for (const lang of languages) {
+    const codeLower = lang.code.toLowerCase();
+    if (!navSet.has(codeLower) || ranSet.has(codeLower)) continue;
+    const suffix = lang.file ?? lang.code;
+    const file = `README.${suffix}.md`;
+    const filePath = resolve(readmeDir, file);
+    if (!existsSync(filePath)) continue;
+    const candidateMarkdown = readFileSync(filePath, "utf-8");
+    const markerHash = extractSourceShaMarker(candidateMarkdown);
+    const staleSource = markerHash !== null && markerHash !== sourceHash;
+    out.push({ lang: lang.code, file, staleSource, sourceHash, markerHash });
+  }
+
+  return out;
 }
 
 /**

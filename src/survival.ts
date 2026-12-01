@@ -114,11 +114,78 @@ export function numberMultiset(text: string): string[] {
   return (normalizeDigits(text).match(/[0-9]+/g) ?? []).sort();
 }
 
-/** True when two cells carry the same numbers, in any order. */
+/** English number words the table-cell check also accepts as digits, spelled out in the source. */
+const NUMBER_WORDS: Readonly<Record<string, string>> = {
+  one: "1",
+  two: "2",
+  three: "3",
+  four: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  nine: "9",
+  ten: "10",
+};
+
+const NUMBER_WORD_PATTERN = /\b(one|two|three|four|five|six|seven|eight|nine|ten)\b/giu;
+
+/** The digit values a source cell's spelled-out English numbers ("one".."ten") stand for, in order. */
+function spelledOutNumbers(source: string): string[] {
+  return [...source.matchAll(NUMBER_WORD_PATTERN)].map((m) => NUMBER_WORDS[m[1].toLowerCase()]);
+}
+
+/**
+ * The elements of `a` not matched one-for-one by an equal element of `b`, and
+ * vice versa (a multiset difference, each element consumed at most once).
+ */
+function multisetDiff(a: readonly string[], b: readonly string[]): { missing: string[]; extra: string[] } {
+  const remaining = new Map<string, number>();
+  for (const x of b) remaining.set(x, (remaining.get(x) ?? 0) + 1);
+  const missing: string[] = [];
+  for (const x of a) {
+    const count = remaining.get(x) ?? 0;
+    if (count > 0) remaining.set(x, count - 1);
+    else missing.push(x);
+  }
+  const used = new Map<string, number>();
+  for (const x of a) used.set(x, (used.get(x) ?? 0) + 1);
+  const extra: string[] = [];
+  for (const x of b) {
+    const count = used.get(x) ?? 0;
+    if (count > 0) used.set(x, count - 1);
+    else extra.push(x);
+  }
+  return { missing, extra };
+}
+
+/**
+ * True when two cells carry the same numbers, in any order.
+ *
+ * A digit in the translation beyond what the source's digits alone account
+ * for is still accepted when the source spells it out as an English number
+ * word ("one" through "ten") — "one level" rendered as `1 レベル` is a correct
+ * translation, not a hallucinated number. Every digit the source does carry
+ * must still survive (a dropped "10 ms" is still flagged), and a digit that
+ * matches no source digit and no spelled-out word — a wrong value such as
+ * `3 レベル` for "one level", or a value no word covers — is still flagged.
+ */
 export function cellNumbersMatch(source: string, translation: string): boolean {
   const a = numberMultiset(source);
   const b = numberMultiset(translation);
-  return a.length === b.length && a.every((n, i) => n === b[i]);
+  if (a.length === b.length && a.every((n, i) => n === b[i])) return true;
+
+  const { missing, extra } = multisetDiff(a, b);
+  if (missing.length > 0 || extra.length === 0) return false;
+
+  const words = new Map<string, number>();
+  for (const value of spelledOutNumbers(source)) words.set(value, (words.get(value) ?? 0) + 1);
+  for (const value of extra) {
+    const count = words.get(value) ?? 0;
+    if (count === 0) return false;
+    words.set(value, count - 1);
+  }
+  return true;
 }
 
 // ─── Links & placeholder leakage ──────────────────────────────────
