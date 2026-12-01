@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-01
+
+- feat(translate-all): kept-linked partial re-runs, receipt path check, and stale-source signal (#68) (#90)
+- fix(colab): persist wall_watcher_pid.txt and reap detached watcher in test teardown (#71) (#91)
+- fix(deps): patch cross-spawn critical + hono advisories and sync Colab SHA pins (#92)
+- fix(pins,survival): re-slug stale pinned anchors and allow spelled-out table numbers (#53) (#93)
+- fix(colab): keep pre_source outside tarred out_root (#74) and pin #73/#77 tests (#94)
+
 ## [1.12.0] - 2026-11-25
 
 **README translations can run on a Colab GPU, and most dense inline-code lines now translate instead of falling back to English.** The Colab lane launches headless windows with per-README refusals and salvaged output; `scripts/translate-all.mjs` and the Colab lane build the README nav bar only from verified files (the `translate_all` and `translate_readme` MCP tools still build it from per-language status); and `scripts/translate-readme.mjs` accepts `pt-BR` as an alias for `pt`.
