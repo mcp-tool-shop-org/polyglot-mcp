@@ -476,13 +476,64 @@ const REWRITE_LINE_PATTERN =
   /(`[^`\n]+`)|(\]\(\s*)#([^\s)<>"'`[\]]+)(?=(?:\s+(?:"[^"\n]*"|'[^'\n]*'|\([^()\r\n]*\)))?\s*\))|(^[ \t>]*\[[^\][\n]+\]:[ \t]*)#([^\s)<>"'`[\]]+)(?=(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\r\n]*\)))?[ \t]*\r?$)|(\bhref\s*=\s*["'])#([^"'\s<>]+)(?=["'])/giu;
 
 /**
+ * The in-page anchor slugs in a Markdown document, decoded and lowercased, in
+ * the order `rewriteAnchors` would visit them (skipping fenced and inline
+ * code, and HTML comments). Used to pair a translation's anchors with the
+ * source's by position when a pinned or cached translation carries a stale,
+ * already-translated slug instead of the restored English one (#53).
+ */
+function anchorSlugsInOrder(markdown: string): string[] {
+  const slugs: string[] = [];
+  const lines = markdown.split("\n");
+  let inFence = false;
+  let inComment = false;
+
+  for (const raw of lines) {
+    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    if (/^```/.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+
+    if (inComment) {
+      if (line.includes("-->")) inComment = false;
+      continue;
+    }
+    if (/^<!--/.test(line.trim())) {
+      if (!line.includes("-->")) inComment = true;
+      continue;
+    }
+
+    for (const m of line.matchAll(REWRITE_LINE_PATTERN)) {
+      if (m[1] !== undefined) continue; // code span
+      const rawSlug = m[3] ?? m[5] ?? m[7];
+      if (rawSlug !== undefined) slugs.push(safeDecodeSlug(rawSlug).toLowerCase());
+    }
+  }
+
+  return slugs;
+}
+
+/**
  * Rewrite in-page anchors across an assembled Markdown document in a single
  * regex pass per non-fenced line, skipping fenced and inline code (F6).
  * Each matched slug is decoded via `safeDecodeSlug` (F4) and looked up once in
  * `slugMap`, preventing double rewrites when headings swap slugs.
+ *
+ * When `source` (the English document or segment this `markdown` was
+ * translated from) is given, an anchor whose decoded slug is not a key of
+ * `slugMap` — an English slug §2 never saw because it was recorded literally
+ * by a hand-written pin, or a translated slug that went stale when the
+ * heading's translation later changed (#53) — falls back to the slug at the
+ * same position in `source`'s anchors, re-slugged from the *current*
+ * `slugMap` instead of being left to point at a heading that may no longer
+ * exist.
  */
-export function rewriteAnchors(markdown: string, slugMap: ReadonlyMap<string, string>): string {
+export function rewriteAnchors(markdown: string, slugMap: ReadonlyMap<string, string>, source?: string): string {
   if (slugMap.size === 0) return markdown;
+  const fallbackSlugs = source !== undefined ? anchorSlugsInOrder(source) : undefined;
+  let anchorIndex = 0;
   const lines = markdown.split("\n").map((l) => (l.endsWith("\r") ? l.slice(0, -1) : l));
   let inFence = false;
   let inComment = false;
@@ -519,7 +570,12 @@ export function rewriteAnchors(markdown: string, slugMap: ReadonlyMap<string, st
         if (codeSpan !== undefined) return match;
         const prefix = inlinePrefix ?? refPrefix ?? hrefPrefix ?? "";
         const rawSlug = (inlineSlug ?? refSlug ?? hrefSlug)!;
-        const targetSlug = slugMap.get(safeDecodeSlug(rawSlug).toLowerCase());
+        let targetSlug = slugMap.get(safeDecodeSlug(rawSlug).toLowerCase());
+        if (targetSlug === undefined && fallbackSlugs !== undefined) {
+          const sourceSlug = fallbackSlugs[anchorIndex];
+          if (sourceSlug !== undefined) targetSlug = slugMap.get(sourceSlug);
+        }
+        anchorIndex++;
         return targetSlug !== undefined ? `${prefix}#${targetSlug}` : match;
       },
     );
@@ -1878,7 +1934,7 @@ export async function translateMarkdown(
   let translatedMarkdown = output.join("\n");
   if (anchorsEnabled(terms)) {
     const slugMap = buildHeadingSlugMap(segments, translationMap);
-    translatedMarkdown = rewriteAnchors(translatedMarkdown, slugMap);
+    translatedMarkdown = rewriteAnchors(translatedMarkdown, slugMap, markdown);
   }
 
   // The survival check reads the finished file, so it covers every road a
