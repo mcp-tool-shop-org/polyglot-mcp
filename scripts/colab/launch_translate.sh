@@ -55,7 +55,7 @@ PINNED_TRANSLATE_ALL_SHA="474d9cb9a7977ea63788793f108c2270138fab00dd401a73a5a3d1
 PINNED_TRANSLATE_README_SHA="6d344ef104c49f8bbb47d76bd31efed370424fb4fce32332fd51fcf90de914f9"
 PINNED_PACKAGE_JSON_SHA="b44be412af7a8716d3bf562fa411f941a039d910a258e9ab0444971003423312"
 PINNED_PACKAGE_LOCK_SHA="eb0ca63f860259f1489b4fdbe55af713d977659449247501dfb43debd2599535"
-PINNED_SELF_SHA="ea120920d7787b33bf1a889b4b881577f5ce344bf0239539f237b96d8fa2da6d"
+PINNED_SELF_SHA="0c23982415cc8f95dff0dab629bc027892f5f76d60a76b468dfc6360a15a75ab"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -908,6 +908,7 @@ colab_run_wall_watcher \
   "translate" "${SESSION}" "${CARD}" "${CAP}" "${WALL_S}" "${GRACE_S}" "${MARGIN}" \
   "${OPENED_AT}" "${SHAS_JSON}" </dev/null >/dev/null 2>&1 &
 WALL_WATCHER_PID="$!"
+printf '%s\n' "${WALL_WATCHER_PID}" > "${OUT_DIR}/wall_watcher_pid.txt"
 
 # Hold /tmp/colab-window-open.lock while opening with colab new
 SESSION_OPENED=1
