@@ -3,10 +3,12 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Mock translateMarkdown — we don't want actual Ollama calls
 vi.mock("./translateMarkdown.js", () => ({
@@ -25,13 +27,39 @@ import {
   DONE_AFTER_SILENCE,
   DEFAULT_POST_WRITE_SILENCE_MS,
   resolveNavBarLangCodes,
+  resolveKeptLinkedLanguages,
   verifyTranslatedMarkdown,
   verifyTranslatedFile,
+  expectedReceiptBasenames,
+  computeSourceContentHash,
+  buildSourceShaMarker,
+  extractSourceShaMarker,
+  upsertSourceShaMarker,
   TRANSLATE_ALL_LANGUAGES,
   type TargetLanguage,
 } from "./translateAll.js";
 import { translateMarkdown } from "./translateMarkdown.js";
 import { LostSpanError } from "./survival.js";
+
+/** Shared structured-source fixture (same shape as polyglot-mcp#65's), for the #68 test blocks below. */
+const sourceMd = [
+  "# Main Title",
+  "",
+  "Intro paragraph.",
+  "",
+  "## Usage",
+  "",
+  "```bash",
+  "# comment inside fence is not a heading",
+  "polyglot-mcp --help",
+  "```",
+  "",
+  "### Notes",
+  "",
+  "~~~json",
+  '{"ok": true}',
+  "~~~",
+].join("\n");
 
 describe("TRANSLATE_ALL_LANGUAGES", () => {
   it("contains 7 languages", () => {
@@ -573,6 +601,284 @@ describe("parseMarkdownStructure, verifyTranslatedMarkdown & verifyTranslatedFil
   });
 });
 
+describe("expectedReceiptBasenames & receipt_path_mismatch (polyglot-mcp#68)", () => {
+  it("returns just README.<code>.md for a plain language", () => {
+    const ja = TRANSLATE_ALL_LANGUAGES.find((l) => l.code === "ja")!;
+    expect(expectedReceiptBasenames(ja)).toEqual(["README.ja.md"]);
+  });
+
+  it("returns both the pre-rename and renamed form for Portuguese", () => {
+    const pt = TRANSLATE_ALL_LANGUAGES.find((l) => l.code === "pt")!;
+    expect(expectedReceiptBasenames(pt)).toEqual(["README.pt.md", "README.pt-BR.md"]);
+  });
+
+  it("verifyTranslatedFile accepts a receipt naming either pt form, and rejects a mismatched one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "polyglot-receipt-path-"));
+    try {
+      const content = sourceMd.replace("# Main Title", "# Português");
+      const filePath = join(dir, "README.pt-BR.md");
+      writeFileSync(filePath, content, "utf-8");
+      const sha = createHash("sha256").update(Buffer.from(content, "utf-8")).digest("hex");
+
+      // The child always emits the pre-rename "README.pt.md" (translate-all.mjs
+      // renames the file on disk afterwards, not the receipt it already printed).
+      const preRename = verifyTranslatedFile(filePath, sourceMd, { path: "README.pt.md", sha256: sha }, [
+        "README.pt.md",
+        "README.pt-BR.md",
+      ]);
+      expect(preRename.verified).toBe(true);
+      expect(preRename.failedChecks).toEqual([]);
+
+      // A direct "pt-BR" invocation's receipt names the final file itself — also accepted.
+      const postRename = verifyTranslatedFile(filePath, sourceMd, { path: "README.pt-BR.md", sha256: sha }, [
+        "README.pt.md",
+        "README.pt-BR.md",
+      ]);
+      expect(postRename.verified).toBe(true);
+
+      // A mutant receipt naming an unrelated language's file fails verification,
+      // even though its SHA-256 is otherwise byte-valid for this file.
+      const mutant = verifyTranslatedFile(filePath, sourceMd, { path: "README.zh.md", sha256: sha }, [
+        "README.pt.md",
+        "README.pt-BR.md",
+      ]);
+      expect(mutant.verified).toBe(false);
+      expect(mutant.failedChecks).toContain("receipt_path_mismatch");
+      expect(mutant.failed_checks).toContain("receipt_path_mismatch");
+      expect(mutant.writtenThisRun).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a ja file receipted as README.zh.md fails with receipt_path_mismatch even though the SHA-256 matches", () => {
+    const dir = mkdtempSync(join(tmpdir(), "polyglot-receipt-path-ja-"));
+    try {
+      const content = sourceMd.replace("# Main Title", "# 日本語");
+      const filePath = join(dir, "README.ja.md");
+      writeFileSync(filePath, content, "utf-8");
+      const shaOfJa = createHash("sha256").update(Buffer.from(content, "utf-8")).digest("hex");
+
+      const result = verifyTranslatedFile(filePath, sourceMd, { path: "README.zh.md", sha256: shaOfJa }, [
+        "README.ja.md",
+      ]);
+      expect(result.verified).toBe(false);
+      expect(result.failedChecks).toEqual(["receipt_path_mismatch"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("without expectedBasenames the path is not checked (backwards compatible)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "polyglot-receipt-path-compat-"));
+    try {
+      const content = sourceMd.replace("# Main Title", "# 日本語");
+      const filePath = join(dir, "README.ja.md");
+      writeFileSync(filePath, content, "utf-8");
+      const sha = createHash("sha256").update(Buffer.from(content, "utf-8")).digest("hex");
+
+      const result = verifyTranslatedFile(filePath, sourceMd, { path: "README.zh.md", sha256: sha });
+      expect(result.verified).toBe(true);
+      expect(result.failedChecks).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("source-sha marker: buildSourceShaMarker, extractSourceShaMarker, computeSourceContentHash, upsertSourceShaMarker (polyglot-mcp#68)", () => {
+  it("buildSourceShaMarker and extractSourceShaMarker round-trip", () => {
+    const sha = "a".repeat(64);
+    const marker = buildSourceShaMarker(sha);
+    expect(marker).toBe(`<!-- polyglot:source-sha256=${sha} -->`);
+    expect(extractSourceShaMarker(`# Title\n\n${marker}\n\nBody`)).toBe(sha);
+  });
+
+  it("extractSourceShaMarker returns null when there is no marker", () => {
+    expect(extractSourceShaMarker("# Title\n\nBody")).toBeNull();
+  });
+
+  it("computeSourceContentHash is invariant to the nav bar: injecting or changing it doesn't change the hash", () => {
+    const withoutNav = sourceMd;
+    const withNav = [
+      '<p align="center">',
+      '  <a href="README.md">English</a> | <a href="README.ja.md">日本語</a>',
+      "</p>",
+      "",
+      sourceMd,
+    ].join("\n");
+    const withDifferentNav = [
+      '<p align="center">',
+      '  <a href="README.md">English</a> | <a href="README.ja.md">日本語</a> | <a href="README.zh.md">中文</a>',
+      "</p>",
+      "",
+      sourceMd,
+    ].join("\n");
+    const hashA = computeSourceContentHash(withoutNav);
+    const hashB = computeSourceContentHash(withNav);
+    const hashC = computeSourceContentHash(withDifferentNav);
+    expect(hashA).toBe(hashB);
+    expect(hashA).toBe(hashC);
+    expect(hashA).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("computeSourceContentHash changes when the prose changes", () => {
+    const edited = sourceMd.replace("Intro paragraph.", "A completely different intro.");
+    expect(computeSourceContentHash(sourceMd)).not.toBe(computeSourceContentHash(edited));
+  });
+
+  it("upsertSourceShaMarker inserts the marker right after the nav bar, and is idempotent", () => {
+    const withNav = [
+      '<p align="center">',
+      '  <a href="README.md">English</a> | <a href="README.ja.md">日本語</a>',
+      "</p>",
+      "",
+      "# Title",
+      "",
+      "Body text.",
+    ].join("\n");
+    const sha = "b".repeat(64);
+    const once = upsertSourceShaMarker(withNav, sha);
+    expect(once).toContain(buildSourceShaMarker(sha));
+    expect(extractSourceShaMarker(once)).toBe(sha);
+    expect(once).toContain("# Title");
+    expect(once).toContain("Body text.");
+    // The nav bar block itself is preserved.
+    expect(once).toContain('<a href="README.ja.md">日本語</a>');
+
+    // Idempotent: upserting the same hash again reproduces the same bytes.
+    const twice = upsertSourceShaMarker(once, sha);
+    expect(twice).toBe(once);
+
+    // Updating with a new hash replaces the old marker rather than duplicating it.
+    const newSha = "c".repeat(64);
+    const updated = upsertSourceShaMarker(once, newSha);
+    expect(extractSourceShaMarker(updated)).toBe(newSha);
+    expect(updated.match(/polyglot:source-sha256/g)?.length).toBe(1);
+  });
+
+  it("upsertSourceShaMarker works with no nav bar present", () => {
+    const md = "# Title\n\nBody text.";
+    const sha = "d".repeat(64);
+    const updated = upsertSourceShaMarker(md, sha);
+    expect(updated.startsWith(buildSourceShaMarker(sha))).toBe(true);
+    expect(updated).toContain("# Title");
+    expect(updated).toContain("Body text.");
+  });
+
+  it("upsertSourceShaMarker followed by re-injecting a fresh nav bar does not change the content hash (nav-bar invariance)", () => {
+    // Simulate translate-all.mjs's own flow: a freshly translated file (no nav
+    // bar yet) gets its marker stamped, then later runs rewrite the nav bar on
+    // top. The embedded marker — and the hash it is checked against — must never
+    // move because of that nav bar churn.
+    const freshlyTranslated = "# タイトル\n\n翻訳された本文です。";
+    const sha = computeSourceContentHash("# Title\n\nSource body.");
+    const stamped = upsertSourceShaMarker(freshlyTranslated, sha);
+
+    // A later run injects a nav bar at the very top (mirrors injectNavBar in translate-all.mjs).
+    const withFreshNavBar = '<p align="center">\n  <a href="README.md">English</a>\n</p>\n\n' + stamped;
+    expect(extractSourceShaMarker(withFreshNavBar)).toBe(sha);
+
+    // And re-upserting with the (unchanged) source hash on top of the nav-bar'd content is a no-op for the marker.
+    const reupserted = upsertSourceShaMarker(withFreshNavBar, sha);
+    expect(extractSourceShaMarker(reupserted)).toBe(sha);
+    expect(reupserted).toContain('<a href="README.md">English</a>');
+  });
+});
+
+describe("resolveKeptLinkedLanguages (polyglot-mcp#68)", () => {
+  it("reports a kept, un-rerun, already-linked, valid language as kept-linked and not stale when its marker matches the current source", () => {
+    const dir = mkdtempSync(join(tmpdir(), "polyglot-kept-linked-"));
+    try {
+      const sourceWithLinks = [
+        '<p align="center">',
+        '  <a href="README.md">English</a> | <a href="README.ja.md">日本語</a> | <a href="README.zh.md">中文</a>',
+        "</p>",
+        "",
+        sourceMd,
+      ].join("\n");
+      const sha = computeSourceContentHash(sourceWithLinks);
+      const jaContent = upsertSourceShaMarker(sourceMd.replace("# Main Title", "# 日本語"), sha);
+      writeFileSync(join(dir, "README.ja.md"), jaContent, "utf-8");
+
+      // ja was in the resolved nav bar set (navBarLangCodes) but not run this invocation.
+      const kept = resolveKeptLinkedLanguages(dir, sourceWithLinks, ["ja", "zh"], ["zh"], TRANSLATE_ALL_LANGUAGES);
+      expect(kept).toHaveLength(1);
+      expect(kept[0]).toMatchObject({ lang: "ja", file: "README.ja.md", staleSource: false, markerHash: sha });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("flags staleSource when the kept file's marker no longer matches the current (edited) source", () => {
+    const dir = mkdtempSync(join(tmpdir(), "polyglot-kept-linked-stale-"));
+    try {
+      const sourceWithLinks = [
+        '<p align="center">',
+        '  <a href="README.md">English</a> | <a href="README.ja.md">日本語</a>',
+        "</p>",
+        "",
+        sourceMd,
+      ].join("\n");
+      const oldSha = computeSourceContentHash(sourceWithLinks);
+      const jaContent = upsertSourceShaMarker(sourceMd.replace("# Main Title", "# 日本語"), oldSha);
+      writeFileSync(join(dir, "README.ja.md"), jaContent, "utf-8");
+
+      // The English README's prose has since changed — the nav bar changing alone would not do this
+      // (see the computeSourceContentHash nav-bar-invariance test above).
+      const editedSource = sourceWithLinks.replace("Intro paragraph.", "A totally different intro paragraph.");
+
+      const kept = resolveKeptLinkedLanguages(dir, editedSource, ["ja"], [], TRANSLATE_ALL_LANGUAGES);
+      expect(kept).toHaveLength(1);
+      expect(kept[0].lang).toBe("ja");
+      expect(kept[0].staleSource).toBe(true);
+      expect(kept[0].markerHash).toBe(oldSha);
+      expect(kept[0].sourceHash).not.toBe(oldSha);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a kept file with no marker at all (a pre-existing translation committed before this feature) is never flagged stale", () => {
+    const dir = mkdtempSync(join(tmpdir(), "polyglot-kept-linked-no-marker-"));
+    try {
+      const sourceWithLinks = [
+        '<p align="center">',
+        '  <a href="README.md">English</a> | <a href="README.ja.md">日本語</a>',
+        "</p>",
+        "",
+        sourceMd,
+      ].join("\n");
+      writeFileSync(join(dir, "README.ja.md"), sourceMd.replace("# Main Title", "# 日本語"), "utf-8");
+
+      const kept = resolveKeptLinkedLanguages(dir, sourceWithLinks, ["ja"], [], TRANSLATE_ALL_LANGUAGES);
+      expect(kept).toHaveLength(1);
+      expect(kept[0].staleSource).toBe(false);
+      expect(kept[0].markerHash).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("skips a language that ran this invocation even if it is in navBarLangCodes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "polyglot-kept-linked-ran-"));
+    try {
+      const sourceWithLinks = [
+        '<p align="center">',
+        '  <a href="README.md">English</a> | <a href="README.ja.md">日本語</a>',
+        "</p>",
+        "",
+        sourceMd,
+      ].join("\n");
+      writeFileSync(join(dir, "README.ja.md"), sourceMd.replace("# Main Title", "# 日本語"), "utf-8");
+
+      const kept = resolveKeptLinkedLanguages(dir, sourceWithLinks, ["ja"], ["ja"], TRANSLATE_ALL_LANGUAGES);
+      expect(kept).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("doesReceiptMatchDisk and post-write silence constants (polyglot-mcp#59)", () => {
   it("exports DONE_AFTER_SILENCE and DEFAULT_POST_WRITE_SILENCE_MS", () => {
@@ -601,4 +907,202 @@ describe("doesReceiptMatchDisk and post-write silence constants (polyglot-mcp#59
       rmSync(dir, { recursive: true, force: true });
     }
   });
+});
+
+describe("scripts/translate-all.mjs — --languages= partial re-run (polyglot-mcp#68)", () => {
+  // Runs the real scripts/translate-all.mjs (which imports dist/, so `npm run
+  // build` comes first — same contract as the other CLI-level tests) against a
+  // fake translate-readme.mjs child (via NODE_OPTIONS --import), so the suite
+  // never needs a real or stubbed Ollama server: the fake child writes a
+  // structurally valid translation with a correct POLYGLOT_WRITTEN receipt and
+  // exits 0 the instant it is invoked.
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+  const STRUCTURED_README = [
+    "# Title",
+    "",
+    "The first paragraph explains how the router picks a device for every job.",
+    "",
+    "## Installation",
+    "",
+    "```bash",
+    "npm install -g @mcptoolshop/polyglot-mcp",
+    "polyglot-mcp --help",
+    "```",
+    "",
+    "The third paragraph lists the limits the guard enforces before it starts.",
+    "",
+  ].join("\n");
+
+  let dir: string;
+  let readme: string;
+  let preloadPath: string;
+
+  const setup = () => {
+    dir = mkdtempSync(join(tmpdir(), "polyglot-kept-linked-e2e-"));
+    readme = join(dir, "README.md");
+    writeFileSync(readme, STRUCTURED_README, "utf-8");
+
+    const fakeBinDir = join(dir, "fake-bin");
+    mkdirSync(fakeBinDir, { recursive: true });
+    preloadPath = join(fakeBinDir, "fake-ok-preload.mjs");
+    writeFileSync(
+      preloadPath,
+      [
+        'import { createHash } from "node:crypto";',
+        'import { writeFileSync } from "node:fs";',
+        'import { basename } from "node:path";',
+        "",
+        "const entryScript = process.argv[1] || '';",
+        "if (entryScript.endsWith('translate-readme.mjs')) {",
+        "  const readmeArg = process.argv[2];",
+        "  const langCode = process.argv[3];",
+        '  const outPath = readmeArg ? readmeArg.replace(/README\\.md$/, "README." + langCode + ".md") : "";',
+        "  const validMd = (l) => [",
+        '    "# [" + l + "] Title",',
+        '    "",',
+        '    "[" + l + "] The first paragraph explains how the router picks a device for every job.",',
+        '    "",',
+        '    "## [" + l + "] Installation",',
+        '    "",',
+        '    "```bash",',
+        '    "npm install -g @mcptoolshop/polyglot-mcp",',
+        '    "polyglot-mcp --help",',
+        '    "```",',
+        '    "",',
+        '    "[" + l + "] The third paragraph lists the limits the guard enforces before it starts.",',
+        '    "",',
+        '  ].join("\\n");',
+        "  const bytes = Buffer.from(validMd(langCode), 'utf-8');",
+        "  writeFileSync(outPath, bytes);",
+        "  const sha = createHash('sha256').update(bytes).digest('hex');",
+        "  console.log('POLYGLOT_WRITTEN ' + basename(outPath) + ' ' + sha);",
+        "  process.exit(0);",
+        "}",
+      ].join("\n"),
+      "utf-8",
+    );
+  };
+
+  const cleanup = () => rmSync(dir, { recursive: true, force: true });
+
+  const runTranslateAll = (extraArgs: string[]): Promise<{ code: number | null; stdout: string; stderr: string }> =>
+    new Promise((done) => {
+      const preloadUrl = pathToFileURL(preloadPath).href;
+      const child = spawn(process.execPath, [join(root, "scripts", "translate-all.mjs"), readme, ...extraArgs], {
+        cwd: dir,
+        env: { ...process.env, NODE_OPTIONS: `--import "${preloadUrl}"` },
+      });
+      let stdout = "";
+      let stderr = "";
+      child.stdout.on("data", (c: Buffer) => (stdout += c.toString("utf8")));
+      child.stderr.on("data", (c: Buffer) => (stderr += c.toString("utf8")));
+      child.on("close", (code) => done({ code, stdout, stderr }));
+    });
+
+  const parseSummary = (stdout: string) =>
+    JSON.parse(stdout.slice(stdout.indexOf('{\n  "polyglot"')).split("\n====")[0]);
+
+  const OTHER_CODES = ["zh", "es", "fr", "hi", "it", "pt"];
+
+  it("a full run then a --languages= subset re-run: the rerun language is ok, the rest are kept-linked, the nav bar keeps all 7, and it exits 0", async () => {
+    setup();
+    try {
+      const first = await runTranslateAll(["--no-cache", "--concurrency=3"]);
+      expect(first.code).toBe(0);
+      const firstSummary = parseSummary(first.stdout);
+      expect(firstSummary.results).toHaveLength(7);
+      expect(firstSummary.results.every((r: { status: string }) => r.status === "ok")).toBe(true);
+      expect(firstSummary.keptLinked).toEqual([]);
+      expect(firstSummary.staleSource).toEqual([]);
+
+      const second = await runTranslateAll(["--no-cache", "--concurrency=3", "--languages=ja"]);
+      expect(second.code).toBe(0);
+      const secondSummary = parseSummary(second.stdout);
+
+      const ja = secondSummary.results.find((r: { lang: string }) => r.lang === "ja");
+      expect(ja.status).toBe("ok");
+
+      for (const code of OTHER_CODES) {
+        const r = secondSummary.results.find((x: { lang: string }) => x.lang === code);
+        expect(r.status).toBe("kept-linked");
+        expect(r.staleSource).toBe(false);
+      }
+      expect(secondSummary.failed).toBe(0);
+      expect(secondSummary.succeeded).toBe(1);
+      expect(secondSummary.keptLinked.map((k: { lang: string }) => k.lang).sort()).toEqual([...OTHER_CODES].sort());
+      expect(secondSummary.navBarCheck.ok).toBe(true);
+      expect(secondSummary.staleSource).toEqual([]);
+      expect(second.stderr).toContain("kept-linked");
+
+      const srcAfter = readFileSync(readme, "utf-8");
+      for (const code of ["ja", ...OTHER_CODES]) {
+        const file = code === "pt" ? "README.pt-BR.md" : `README.${code}.md`;
+        expect(srcAfter).toContain(`href="${file}"`);
+      }
+    } finally {
+      cleanup();
+    }
+  }, 30_000);
+
+  it("a no-op subset re-run (nav bar only churns) never flags any kept language stale-source", async () => {
+    setup();
+    try {
+      const first = await runTranslateAll(["--no-cache", "--concurrency=3"]);
+      expect(first.code).toBe(0);
+
+      const second = await runTranslateAll(["--no-cache", "--concurrency=3", "--languages=ja"]);
+      expect(second.code).toBe(0);
+      const summary = parseSummary(second.stdout);
+      expect(summary.staleSource).toEqual([]);
+      expect(summary.keptLinked.every((k: { staleSource: boolean }) => k.staleSource === false)).toBe(true);
+    } finally {
+      cleanup();
+    }
+  }, 30_000);
+
+  it("editing the source prose (not the nav bar) between runs flags the kept, un-rerun languages stale-source without dropping their link", async () => {
+    setup();
+    try {
+      const first = await runTranslateAll(["--no-cache", "--concurrency=3"]);
+      expect(first.code).toBe(0);
+
+      const beforeEdit = readFileSync(readme, "utf-8");
+      const edited = beforeEdit.replace(
+        "The first paragraph explains how the router picks a device for every job.",
+        "A totally different first paragraph that changes the English prose.",
+      );
+      expect(edited).not.toBe(beforeEdit);
+      writeFileSync(readme, edited, "utf-8");
+
+      const second = await runTranslateAll(["--no-cache", "--concurrency=3", "--languages=ja"]);
+      expect(second.code).toBe(0);
+      const summary = parseSummary(second.stdout);
+
+      const zh = summary.results.find((r: { lang: string }) => r.lang === "zh");
+      expect(zh.status).toBe("kept-linked");
+      expect(zh.staleSource).toBe(true);
+      expect(summary.staleSource.map((s: { lang: string }) => s.lang)).toContain("zh");
+      expect(summary.failed).toBe(0);
+      expect(summary.navBarCheck.ok).toBe(true);
+      expect(summary.navBarCheck.presentInNavBar).toContain("zh");
+      expect(second.stderr).toContain("stale-source");
+
+      const srcAfter = readFileSync(readme, "utf-8");
+      expect(srcAfter).toContain('href="README.zh.md"');
+    } finally {
+      cleanup();
+    }
+  }, 30_000);
+
+  it("--help documents --languages=", async () => {
+    setup();
+    try {
+      const r = await runTranslateAll(["--help"]);
+      expect(r.code).toBe(0);
+      expect(r.stdout).toContain("--languages=");
+    } finally {
+      cleanup();
+    }
+  }, 15_000);
 });
