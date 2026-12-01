@@ -185,3 +185,78 @@ describe("pins — the pin file", () => {
     }
   });
 });
+
+describe("pins — anchors re-slug when a pinned heading's translation changes (#53)", () => {
+  const HEADING_A = "Configurable Default Model";
+  const HEADING_B = "Advanced Settings";
+  const PARA_A = "See [Configurable Default Model](#configurable-default-model) for setup.";
+  const PARA_B = "See [Advanced Settings](#advanced-settings) for tuning.";
+  const source = `# Title\n\n## ${HEADING_A}\n\n${PARA_A}\n\n## ${HEADING_B}\n\n${PARA_B}\n`;
+
+  it("re-slugs a pin that kept the English anchor to the current translated heading", async () => {
+    const pins = createPins();
+    // The heading was re-pinned with a new translation after the paragraph was pinned.
+    setPin(pins, HEADING_A, "ja", "設定可能なデフォルトモデル");
+    // The paragraph's pin kept the anchor as the restored English slug, as §1 masking produces.
+    setPin(
+      pins,
+      PARA_A,
+      "ja",
+      "設定については [設定可能なデフォルトモデル](#configurable-default-model) を参照してください。",
+    );
+
+    const result = await translateMarkdown(source, "en", "ja", { pins, model: MODEL, cache: false });
+    expect(result.markdown).toContain("(#設定可能なデフォルトモデル)");
+    expect(result.markdown).not.toContain("#configurable-default-model");
+    expect(result.lostSpans.filter((l) => l.kind === "anchor")).toEqual([]);
+  });
+
+  it("re-slugs a legacy pin carrying a stale translated anchor instead of leaving it to go stale", async () => {
+    const pins = createPins();
+    // The heading is now pinned as 高度な設定, but the paragraph's pin is a legacy hand fix from before
+    // that rename: it was written when the heading read 詳細設定, and still carries that slug literally.
+    setPin(pins, HEADING_B, "ja", "高度な設定");
+    setPin(pins, PARA_B, "ja", "詳細については [高度な設定](#詳細設定) を参照してください。");
+
+    const result = await translateMarkdown(source, "en", "ja", { pins, model: MODEL, cache: false });
+    expect(result.markdown).toContain("(#高度な設定)");
+    expect(result.markdown).not.toContain("#詳細設定");
+    expect(result.lostSpans.filter((l) => l.kind === "anchor")).toEqual([]);
+  });
+
+  it("the same pin, replayed through pinCorrections, keeps re-slugging instead of being re-pinned stale", () => {
+    const dir = mkdtempSync(join(tmpdir(), "polyglot-pins-anchor-"));
+    try {
+      const readme = join(dir, "README.md");
+      writeFileSync(readme, source);
+
+      const pins = createPins();
+      setPin(pins, HEADING_B, "ja", "高度な設定");
+      setPin(pins, PARA_B, "ja", "詳細については [高度な設定](#詳細設定) を参照してください。");
+      savePins(readme, pins);
+
+      // A corrected file matching what the current heading pin and the §2 rewrite now produce: the
+      // paragraph's anchor pointing at the *current* heading slug (高度な設定), not the stale one
+      // (詳細設定) the legacy pin still carries literally.
+      const corrected = [
+        "# Title",
+        "",
+        `## ${HEADING_A}`,
+        "",
+        PARA_A,
+        "",
+        "## 高度な設定",
+        "",
+        "詳細については [高度な設定](#高度な設定) を参照してください。",
+        "",
+      ].join("\n");
+
+      const result = pinCorrections(readme, "ja", corrected, { model: MODEL });
+      // Already produced by the §2 rewrite of the existing (legacy) pin: nothing new to pin for it.
+      expect(result.pinned.some((p) => p.translation.includes("#高度な設定"))).toBe(false);
+      expect(result.unchanged).toBeGreaterThan(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
