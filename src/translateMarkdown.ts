@@ -300,6 +300,48 @@ export function isTranslatableCell(trimmed: string): boolean {
   return true;
 }
 
+/**
+ * Split a table row into the substrings between its column delimiters, honouring the
+ * two cases where a `|` is content rather than a delimiter (#69):
+ *   - an escaped pipe `\|` (the GFM way to put a literal pipe in a cell), and
+ *   - a pipe inside an inline code span (``save`|`list``), which readers write unescaped.
+ * A naive `row.split("|")` shredded `` `cast-preset save\|list\|apply\|delete` `` into four
+ * fragments, sent the pieces to the model as prose, and got them transliterated. Returns the
+ * cell substrings with the outer empty pieces (before the first `|` and after the last) dropped,
+ * each kept verbatim so reassembly with `|` reproduces the row exactly.
+ */
+export function splitTableCells(row: string): string[] {
+  const pieces: string[] = [];
+  let current = "";
+  let backtickRun = 0; // length of the inline-code fence we are inside, 0 when outside
+  for (let i = 0; i < row.length; i++) {
+    const ch = row[i];
+    if (ch === "\\" && i + 1 < row.length && backtickRun === 0) {
+      // An escaped character (e.g. `\|`) is content; carry both bytes through untouched.
+      current += ch + row[i + 1];
+      i++;
+      continue;
+    }
+    if (ch === "`") {
+      let len = 1;
+      while (i + len < row.length && row[i + len] === "`") len++;
+      if (backtickRun === 0) backtickRun = len;
+      else if (len === backtickRun) backtickRun = 0; // a matching run closes the span
+      current += row.slice(i, i + len);
+      i += len - 1;
+      continue;
+    }
+    if (ch === "|" && backtickRun === 0) {
+      pieces.push(current);
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  pieces.push(current);
+  return pieces.slice(1, -1);
+}
+
 /** Parse a markdown table into rows/cells, identifying translatable cells. */
 export function parseTable(tableText: string): { parsed: ParsedRow[]; translatableCells: TranslatableCell[] } {
   const rows = tableText.split("\n").map((r) => (r.endsWith("\r") ? r.slice(0, -1) : r));
@@ -312,7 +354,7 @@ export function parseTable(tableText: string): { parsed: ParsedRow[]; translatab
       parsed.push({ type: "separator", raw: row });
       continue;
     }
-    const cells = row.split("|").slice(1, -1);
+    const cells = splitTableCells(row);
     const cellData: CellData[] = cells.map((cell, c) => {
       const trimmed = cell.trim();
       if (isTranslatableCell(trimmed)) {

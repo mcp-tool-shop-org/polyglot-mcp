@@ -141,6 +141,44 @@ describe("restoreCodeSpans", () => {
     expect(text).not.toContain("`");
     expect(restoreCodeSpans(text, spans).text).toBe(original);
   });
+
+  it("round-trips a code span with escaped table pipes byte-for-byte (#69)", () => {
+    // `\|` in the JS literal below is a literal backslash + pipe — the Markdown escape
+    // that keeps a pipe inside a table cell from ending the column. The #69 defect was
+    // the model returning `save\ | list\ ...` (a space after each backslash), which
+    // unescapes the pipe and splits the row. Masking must lift the whole span so a
+    // backslash-pipe never reaches the model, and restore must rebuild it exactly.
+    const original = "| `cast-preset save\\|list\\|apply\\|delete` | manage presets |";
+    const { text, spans } = maskCodeSpans(original);
+    expect(spans).toEqual(["`cast-preset save\\|list\\|apply\\|delete`"]);
+    expect(text).toBe("| ⟦0⟧ | manage presets |");
+    const restored = restoreCodeSpans(text, spans);
+    expect(restored.text).toBe(original);
+    expect(restored.intact).toBe(true);
+  });
+
+  it("round-trips a code span containing a <placeholder> byte-for-byte (#69)", () => {
+    // `new <file\|folder>` is a code span, so its `<file\|folder>` is literal text, not
+    // a token to translate. The #69 defect was the model rendering it as `<archivo\|carpeta>`
+    // etc. Masking lifts the whole span, so the angle-bracket placeholder is never seen.
+    const original = "Run `new <file\\|folder>` to scaffold.";
+    const { text, spans } = maskCodeSpans(original);
+    expect(spans).toEqual(["`new <file\\|folder>`"]);
+    expect(text).toBe("Run ⟦0⟧ to scaffold.");
+    const restored = restoreCodeSpans(text, spans);
+    expect(restored.text).toBe(original);
+    expect(restored.intact).toBe(true);
+  });
+
+  it("codeSpansMatch rejects a #69-style span whose escaped pipes gained spaces", () => {
+    // The multiset verification is what catches the defect when it slips past masking:
+    // the altered span is a different byte sequence, so it must not be accepted as a match.
+    const source = ["`cast-preset save\\|list\\|apply\\|delete`"];
+    const altered = "| `cast-preset save\\ | list\\ | apply\\ | delete` | manage presets |";
+    expect(codeSpansMatch(source, altered)).toBe(false);
+    const faithful = "| `cast-preset save\\|list\\|apply\\|delete` | manage presets |";
+    expect(codeSpansMatch(source, faithful)).toBe(true);
+  });
 });
 
 // ─── helpers ───────────────────────────────────────────────────────
