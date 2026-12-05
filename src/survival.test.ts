@@ -45,6 +45,59 @@ import { PolyglotError } from "./errors.js";
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "issue-44");
 const fixture = (name: string) => readFileSync(join(FIXTURES, name), "utf-8").replace(/\r\n/g, "\n");
 
+/**
+ * Assert that `run(size)` scales roughly linearly, not quadratically (#54).
+ *
+ * The earlier form of these guards asserted a wall-clock ceiling (`< 100 ms`, later
+ * `< 1 s`) on a fixed input size. That is a benchmark pinned to the runner's speed:
+ * it flaked on a slow CI runner (the 100 ms form failed at 110-156 ms with no code
+ * change, run 39549401753), and any absolute ceiling eventually drifts into the
+ * runner's noise floor. This measures the *shape* of the cost instead, which does
+ * not depend on how fast the machine is: it times the operation at N and at 4N and
+ * checks the ratio. A linear scan costs ~4x at 4N; the quadratic blow-up these tests
+ * guard against costs ~16x (and seconds in absolute terms at N = 32,000). A ratio
+ * ceiling of 8 sits between the two.
+ *
+ * Timing of a few-millisecond operation is noisy, so this is hardened against false
+ * positives without weakening the guard: each size is timed as the *minimum* of
+ * several repetitions (the min is the run least perturbed by GC or scheduling), and
+ * the whole N-vs-4N measurement is retried a few times, keeping the smallest ratio
+ * seen. A genuinely linear function reaches a low ratio on at least one attempt; a
+ * quadratic one never comes close to 4 on any attempt, so it still fails.
+ */
+function expectLinearScaling(
+  run: (size: number) => unknown,
+  baseSize: number,
+  { ratioCeiling = 8, reps = 5, attempts = 5 } = {},
+): void {
+  const minTime = (size: number): number => {
+    let best = Infinity;
+    for (let i = 0; i < reps; i++) {
+      const start = performance.now();
+      run(size);
+      best = Math.min(best, performance.now() - start);
+    }
+    return best;
+  };
+
+  // Warm up both sizes so the timed runs are not paying first-call JIT costs.
+  run(baseSize);
+  run(baseSize * 4);
+
+  let bestRatio = Infinity;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const tN = minTime(baseSize);
+    const t4N = minTime(baseSize * 4);
+    // A guard against a near-zero denominator on an unexpectedly fast machine: a sub-
+    // millisecond baseline makes the ratio meaningless, so floor it. Quadratic work at
+    // these sizes is never sub-millisecond, so this cannot hide the blow-up.
+    const ratio = t4N / Math.max(tN, 0.05);
+    bestRatio = Math.min(bestRatio, ratio);
+    if (bestRatio < ratioCeiling) return;
+  }
+  expect(bestRatio, `4N/N time ratio ${bestRatio.toFixed(2)} (expected < ${ratioCeiling} for linear scaling, ~16 for quadratic)`).toBeLessThan(ratioCeiling);
+}
+
 const FIXTURES_46 = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "issue-46");
 const fixture46 = (name: string) => readFileSync(join(FIXTURES_46, name), "utf-8").replace(/\r\n/g, "\n");
 const GITHUB_SLUGS = JSON.parse(fixture46("github-slugs.json")) as {
@@ -623,16 +676,21 @@ describe("survival check — broken links and placeholder leakage (#50)", () => 
     expect(checkSegment(en, fr, "fr")).toEqual([]);
   });
 
-  it("finishes in well under a second on long unclosed runs of '[' and '(' (50,000 chars each)", () => {
-    const hostile = "[".repeat(50_000) + "(".repeat(50_000) + "[a](".repeat(10_000) + "⟦".repeat(50_000);
-    const start = performance.now();
-    const links = extractLinks(hostile);
-    const placeholders = checkPlaceholders("plain", hostile, "fr");
-    const elapsedMs = performance.now() - start;
+  it("scans long unclosed runs of '[' and '(' in linear time, not quadratic (#54)", () => {
+    const hostile = (n: number) =>
+      "[".repeat(n) + "(".repeat(n) + "[a](".repeat(Math.floor(n / 5)) + "⟦".repeat(n);
 
-    expect(links).toEqual({ nonAnchorTargets: [], anchorCount: 0 });
-    expect(placeholders).toHaveLength(50_000);
-    expect(elapsedMs).toBeLessThan(500);
+    // Correctness at the base size: no links resolve, and every ⟦ is reported as a leaked placeholder.
+    const base = hostile(50_000);
+    expect(extractLinks(base)).toEqual({ nonAnchorTargets: [], anchorCount: 0 });
+    expect(checkPlaceholders("plain", base, "fr")).toHaveLength(50_000);
+
+    // Shape: both scans together must scale linearly as the input grows.
+    expectLinearScaling((n) => {
+      const s = hostile(n);
+      extractLinks(s);
+      checkPlaceholders("plain", s, "fr");
+    }, 50_000);
   });
 
   it("flags ⟦Ollama⟧(…) with kind placeholder and passes a source that documents ⟦n⟧ in prose", () => {
@@ -745,16 +803,11 @@ describe("survival check — broken links and placeholder leakage (#50)", () => 
     ).toEqual(["https://example.com/actions", "https://example.com/badge.svg"]);
   });
 
-  it("finishes '[a](b ('.repeat(32000) within a linear-time budget of 1 s (F2 linear-time deadFrom)", () => {
-    const input = "[a](b (".repeat(32_000);
-    const start = performance.now();
-    const res = extractLinks(input);
-    const elapsedMs = performance.now() - start;
-    expect(res).toEqual({ nonAnchorTargets: [], anchorCount: 0 });
-    // A budget, not a benchmark: linear work at this size takes a few milliseconds to ~150 ms on a slow CI runner
-    // (Node 20 measured 145-156 ms against the old 100 ms), while the quadratic scan these tests guard against takes
-    // many seconds. 1 s keeps the guard and stops it failing on runner speed.
-    expect(elapsedMs).toBeLessThan(1000);
+  it("scans '[a](b ('.repeat(n) in linear time, not quadratic (F2 linear-time deadFrom, #54)", () => {
+    // Correctness first: the pathological input resolves to no links at any size.
+    expect(extractLinks("[a](b (".repeat(32_000))).toEqual({ nonAnchorTargets: [], anchorCount: 0 });
+    // Then the shape: doubling-and-doubling the input must not square the cost.
+    expectLinearScaling((n) => extractLinks("[a](b (".repeat(n)), 32_000);
   });
 
   it("passes F4's reordered sentence with a source-broken link, and fails when #イントロ in it is broken (F4)", () => {
@@ -839,28 +892,24 @@ describe("survival check — broken links and placeholder leakage (#50)", () => 
     expect(checkSurvival(enRel, frGainedHash, { lang: "fr" })).toHaveLength(1);
   });
 
-  it("finishes F1's parenthesised-title and whitespace-run cases within a linear-time budget of 1 s each at N = 32,000 (round 3 F1)", () => {
-    const N = 32_000;
-    const cases: Array<() => unknown> = [
-      () => findProtectedSpans("[a](b (".repeat(N)),
-      () => findProtectedSpans("[a](#b (".repeat(N)),
-      () => extractLinks("[a](b (".repeat(N) + ")"),
-      () => {
-        const s = "[a](" + " ".repeat(N) + "x";
+  it("scans F1's parenthesised-title and whitespace-run cases in linear time, not quadratic (round 3 F1, #54)", () => {
+    const cases: Array<(n: number) => unknown> = [
+      (n) => findProtectedSpans("[a](b (".repeat(n)),
+      (n) => findProtectedSpans("[a](#b (".repeat(n)),
+      (n) => extractLinks("[a](b (".repeat(n) + ")"),
+      (n) => {
+        const s = "[a](" + " ".repeat(n) + "x";
         findProtectedSpans(s);
         return extractLinks(s);
       },
-      () => {
-        const s = "[a]:" + " ".repeat(N) + "x";
+      (n) => {
+        const s = "[a]:" + " ".repeat(n) + "x";
         findProtectedSpans(s);
         return extractLinks(s);
       },
     ];
     for (const run of cases) {
-      const start = performance.now();
-      run();
-      const elapsedMs = performance.now() - start;
-      expect(elapsedMs).toBeLessThan(1000); // see the budget note at the first timing test
+      expectLinearScaling(run, 32_000);
     }
   });
 
