@@ -94,12 +94,12 @@
         "importsAndCoChanges": [],
         "importsOnly": []
       },
-      "cohesion": 0.521739,
+      "cohesion": 0.359684,
       "cohesionDropped": false,
       "confidence": "low",
       "highWater": null,
       "name": "scripts",
-      "qualifyingSourceCommits": 14,
+      "qualifyingSourceCommits": 15,
       "rebaseline": null
     },
     {
@@ -128,12 +128,12 @@
         ],
         "importsOnly": []
       },
-      "cohesion": 0.461539,
+      "cohesion": 0.702334,
       "cohesionDropped": false,
       "confidence": "low",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 18,
+      "qualifyingSourceCommits": 22,
       "rebaseline": null
     }
   ],
@@ -166,53 +166,53 @@
         "path": ".gitignore"
       },
       {
-        "commits": 2,
-        "lines": 59,
+        "commits": 3,
+        "lines": 101,
         "path": ".polyglot-pins.json"
       },
       {
-        "commits": 16,
-        "lines": 170,
+        "commits": 17,
+        "lines": 761,
         "path": "CHANGELOG.md"
       },
       {
-        "commits": 6,
-        "lines": 857,
+        "commits": 7,
+        "lines": 859,
         "path": "README.es.md"
       },
       {
-        "commits": 6,
-        "lines": 887,
+        "commits": 7,
+        "lines": 889,
         "path": "README.fr.md"
       },
       {
-        "commits": 6,
-        "lines": 901,
+        "commits": 7,
+        "lines": 903,
         "path": "README.hi.md"
       },
       {
-        "commits": 6,
-        "lines": 953,
+        "commits": 7,
+        "lines": 955,
         "path": "README.it.md"
       },
       {
-        "commits": 6,
-        "lines": 986,
+        "commits": 7,
+        "lines": 988,
         "path": "README.ja.md"
       },
       {
-        "commits": 10,
-        "lines": 324,
+        "commits": 11,
+        "lines": 331,
         "path": "README.md"
       },
       {
-        "commits": 6,
-        "lines": 777,
+        "commits": 7,
+        "lines": 779,
         "path": "README.pt-BR.md"
       },
       {
-        "commits": 6,
-        "lines": 897,
+        "commits": 7,
+        "lines": 899,
         "path": "README.zh.md"
       },
       {
@@ -221,8 +221,8 @@
         "path": "SECURITY.md"
       },
       {
-        "commits": 14,
-        "lines": 583,
+        "commits": 15,
+        "lines": 617,
         "path": "atlas/README.md"
       },
       {
@@ -231,18 +231,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 14,
-        "lines": 2117,
+        "commits": 15,
+        "lines": 2223,
         "path": "atlas/page.json"
       },
       {
-        "commits": 14,
-        "lines": 4153,
+        "commits": 15,
+        "lines": 4321,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 14,
-        "lines": 15414,
+        "commits": 15,
+        "lines": 16727,
         "path": "atlas/structure.json"
       },
       {
@@ -266,13 +266,13 @@
         "path": "docs/colab-translations.md"
       },
       {
-        "commits": 19,
-        "lines": 1826,
+        "commits": 21,
+        "lines": 7448,
         "path": "package-lock.json"
       },
       {
-        "commits": 13,
-        "lines": 67,
+        "commits": 14,
+        "lines": 325,
         "path": "package.json"
       },
       {
@@ -291,8 +291,8 @@
         "path": "scripts/colab/launch_guards.py"
       },
       {
-        "commits": 6,
-        "lines": 2885,
+        "commits": 12,
+        "lines": 2926,
         "path": "scripts/colab/launch_translate.sh"
       },
       {
@@ -311,8 +311,8 @@
         "path": "scripts/pin-translation.mjs"
       },
       {
-        "commits": 10,
-        "lines": 550,
+        "commits": 11,
+        "lines": 692,
         "path": "scripts/translate-all.mjs"
       },
       {
@@ -326,8 +326,8 @@
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 4,
-        "lines": 12114,
+        "commits": 5,
+        "lines": 14016,
         "path": "site/package-lock.json"
       },
       {
@@ -396,8 +396,8 @@
         "path": "src/codeSpans.ts"
       },
       {
-        "commits": 5,
-        "lines": 4563,
+        "commits": 7,
+        "lines": 4857,
         "path": "src/colabLane.test.ts"
       },
       {
@@ -521,13 +521,13 @@
         "path": "src/ollama.ts"
       },
       {
-        "commits": 4,
-        "lines": 179,
+        "commits": 5,
+        "lines": 181,
         "path": "src/pinCorrections.ts"
       },
       {
-        "commits": 2,
-        "lines": 195,
+        "commits": 3,
+        "lines": 270,
         "path": "src/pins.test.ts"
       },
       {
@@ -551,13 +551,13 @@
         "path": "src/stallHeartbeat.test.ts"
       },
       {
-        "commits": 5,
-        "lines": 949,
+        "commits": 6,
+        "lines": 968,
         "path": "src/survival.test.ts"
       },
       {
-        "commits": 5,
-        "lines": 1358,
+        "commits": 6,
+        "lines": 1429,
         "path": "src/survival.ts"
       },
       {
@@ -576,13 +576,13 @@
         "path": "src/translate.ts"
       },
       {
-        "commits": 3,
-        "lines": 356,
+        "commits": 4,
+        "lines": 864,
         "path": "src/translateAll.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 520,
+        "commits": 5,
+        "lines": 683,
         "path": "src/translateAll.ts"
       },
       {
@@ -631,8 +631,8 @@
         "path": "src/translateMarkdown.test.ts"
       },
       {
-        "commits": 11,
-        "lines": 1864,
+        "commits": 12,
+        "lines": 1926,
         "path": "src/translateMarkdown.ts"
       },
       {
@@ -666,276 +666,284 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-11-25T19:38:09.621Z",
+  "generatedAt": "2026-12-05T18:41:14.206Z",
   "generatedFrom": {
-    "commit": "c15ac844dad0ebf7908dc4a6e338301fcdb6026b"
+    "commit": "b2f6230956533809f60be66c2e40829ac0b832f8"
+  },
+  "packageImports": {
+    "filesWithLeftOutImports": 0,
+    "importSitesNotPackageNames": 0,
+    "importSitesPackageInternal": 0,
+    "importSitesResolvedInRepository": 0,
+    "namesLeftOut": {},
+    "namesLeftOutOmitted": 0
   },
   "pairs": [
     {
       "a": "CHANGELOG.md",
-      "b": "README.md",
-      "either": 16,
-      "shared": 8,
-      "strength": 0.5
-    },
-    {
-      "a": "CHANGELOG.md",
-      "b": "scripts/translate-readme.mjs",
-      "either": 16,
-      "shared": 8,
-      "strength": 0.5
-    },
-    {
-      "a": "CHANGELOG.md",
       "b": "src/translateMarkdown.ts",
-      "either": 16,
+      "either": 18,
       "shared": 9,
-      "strength": 0.5625
+      "strength": 0.5
     },
     {
       "a": "README.es.md",
       "b": "README.fr.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.es.md",
       "b": "README.hi.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.es.md",
       "b": "README.it.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.es.md",
       "b": "README.ja.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.es.md",
       "b": "README.pt-BR.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.es.md",
       "b": "README.zh.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.fr.md",
       "b": "README.hi.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.fr.md",
       "b": "README.it.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.fr.md",
       "b": "README.ja.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.fr.md",
       "b": "README.pt-BR.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.fr.md",
       "b": "README.zh.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.hi.md",
       "b": "README.it.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.hi.md",
       "b": "README.ja.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.hi.md",
       "b": "README.pt-BR.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.hi.md",
       "b": "README.zh.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.it.md",
       "b": "README.ja.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.it.md",
       "b": "README.pt-BR.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.it.md",
       "b": "README.zh.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.ja.md",
       "b": "README.pt-BR.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "README.ja.md",
       "b": "README.zh.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
-    },
-    {
-      "a": "README.md",
-      "b": "src/survival.ts",
-      "either": 9,
-      "shared": 5,
-      "strength": 0.555556
     },
     {
       "a": "README.pt-BR.md",
       "b": "README.zh.md",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 10,
-      "shared": 10,
+      "either": 11,
+      "shared": 11,
       "strength": 1
     },
     {
       "a": "package-lock.json",
       "b": "package.json",
-      "either": 15,
-      "shared": 11,
-      "strength": 0.733333
-    },
-    {
-      "a": "scripts/colab/colab_window.sh",
-      "b": "scripts/colab/launch_translate.sh",
-      "either": 6,
-      "shared": 5,
-      "strength": 0.833333
+      "either": 17,
+      "shared": 12,
+      "strength": 0.705882
     },
     {
       "a": "scripts/colab/colab_window.sh",
       "b": "src/colabLane.test.ts",
-      "either": 5,
+      "either": 7,
       "shared": 5,
-      "strength": 1
+      "strength": 0.714286
     },
     {
       "a": "scripts/colab/launch_translate.sh",
       "b": "src/colabLane.test.ts",
-      "either": 6,
-      "shared": 5,
-      "strength": 0.833333
-    },
-    {
-      "a": "scripts/translate-all.mjs",
-      "b": "scripts/translate-readme.mjs",
-      "either": 11,
-      "shared": 7,
-      "strength": 0.636364
-    },
-    {
-      "a": "scripts/translate-readme.mjs",
-      "b": "src/translateMarkdown.ts",
       "either": 12,
       "shared": 7,
       "strength": 0.583333
     },
     {
-      "a": "src/survival.ts",
-      "b": "src/translateMarkdown.ts",
+      "a": "scripts/translate-all.mjs",
+      "b": "scripts/translate-readme.mjs",
+      "either": 12,
+      "shared": 7,
+      "strength": 0.583333
+    },
+    {
+      "a": "scripts/translate-all.mjs",
+      "b": "src/translateAll.ts",
       "either": 10,
       "shared": 5,
       "strength": 0.5
+    },
+    {
+      "a": "scripts/translate-readme.mjs",
+      "b": "src/translateMarkdown.ts",
+      "either": 13,
+      "shared": 7,
+      "strength": 0.538462
+    },
+    {
+      "a": "src/pinCorrections.ts",
+      "b": "src/survival.test.ts",
+      "either": 7,
+      "shared": 4,
+      "strength": 0.571429
+    },
+    {
+      "a": "src/pinCorrections.ts",
+      "b": "src/survival.ts",
+      "either": 6,
+      "shared": 5,
+      "strength": 0.833333
+    },
+    {
+      "a": "src/survival.test.ts",
+      "b": "src/survival.ts",
+      "either": 8,
+      "shared": 4,
+      "strength": 0.5
+    },
+    {
+      "a": "src/survival.ts",
+      "b": "src/translateMarkdown.ts",
+      "either": 11,
+      "shared": 6,
+      "strength": 0.545455
     }
   ],
   "parameters": {
@@ -948,16 +956,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-11-25T14:22:33-05:00",
+    "headDate": "2026-12-05T13:19:02-05:00",
     "inScopeFiles": 184,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 44,
+    "qualifyingCommits": 52,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-05-29T19:22:33.000Z",
+    "since": "2026-06-08T18:19:02.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
@@ -973,7 +981,7 @@
     ],
     "sourceFileReach": 20,
     "sourceFileRise": 25,
-    "sourceFilesReachingStrongFloor": 1,
+    "sourceFilesReachingStrongFloor": 2,
     "strength": 0.5,
     "windowDays": 180
   },
