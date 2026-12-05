@@ -20,100 +20,56 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
-      "changed": 17,
+      "added": 0,
+      "assigned": 0,
+      "changed": 24,
       "moved": 0,
-      "parts": 4,
-      "removed": 0
+      "parts": 5,
+      "removed": 0,
+      "unassigned": 0
     },
     "items": [
       {
-        "kind": "door",
-        "sentence": "CI now also runs src/translateMarkdown.denseCodeSpans.test.ts.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "src/translateMarkdown.denseCodeSpans.test.ts"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "Publish to npm now also runs src/translateMarkdown.denseCodeSpans.test.ts.",
-        "subjects": [
-          ".github/workflows/publish.yml",
-          "src/translateMarkdown.denseCodeSpans.test.ts"
-        ]
-      },
-      {
         "kind": "landing",
-        "sentence": "README.pt-BR.md is now also read by scripts/translate-readme.mjs.",
+        "sentence": "README.pt-BR.md is now also read by src/translateAll.test.ts.",
         "subjects": [
           "README.pt-BR.md",
-          "scripts/translate-readme.mjs"
+          "src/translateAll.test.ts"
         ]
       },
       {
         "kind": "landing",
-        "sentence": "scripts/translate-readme.mjs is now also read by src/translateMarkdown.denseCodeSpans.test.ts.",
+        "sentence": "README.zh.md is now also read by src/translateAll.test.ts.",
         "subjects": [
-          "scripts/translate-readme.mjs",
-          "src/translateMarkdown.denseCodeSpans.test.ts"
+          "README.zh.md",
+          "src/translateAll.test.ts"
         ]
       },
       {
         "kind": "landing",
-        "sentence": "src/fixtures/dense-code-spans/ai-rpg-engine.README.d53d90ea.md is now read by src/translateMarkdown.denseCodeSpans.test.ts.",
+        "sentence": "scripts/translate-all.mjs is now also read by src/translateAll.test.ts.",
         "subjects": [
-          "src/fixtures/dense-code-spans/ai-rpg-engine.README.d53d90ea.md",
-          "src/translateMarkdown.denseCodeSpans.test.ts"
+          "scripts/translate-all.mjs",
+          "src/translateAll.test.ts"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "2 files added and 17 changed content, across 4 parts.",
+        "sentence": "24 files changed content, across 5 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "280cb7c9eb5d4d6b986cf8801b213665dd99ffb4",
-      "generatedAt": "2026-11-12T20:35:54.095Z"
+      "commit": "c15ac844dad0ebf7908dc4a6e338301fcdb6026b",
+      "generatedAt": "2026-11-25T19:38:09.621Z"
     },
     "unchanged": false
   },
   "changesTogether": [
     {
-      "a": "scripts/translate-all.mjs",
-      "b": "scripts/translate-readme.mjs",
-      "either": 11,
-      "partLabels": [
-        "scripts",
-        "scripts"
-      ],
-      "parts": [
-        "scripts",
-        "scripts"
-      ],
-      "relation": "inside",
-      "shared": 7
-    },
-    {
-      "a": "scripts/translate-readme.mjs",
-      "b": "src/translateMarkdown.ts",
-      "either": 12,
-      "partLabels": [
-        "scripts",
-        "src"
-      ],
-      "parts": [
-        "scripts",
-        "src"
-      ],
-      "relation": "a-imports-b",
-      "shared": 7
-    },
-    {
-      "a": "src/survival.ts",
-      "b": "src/translateMarkdown.ts",
-      "either": 10,
+      "a": "src/pinCorrections.ts",
+      "b": "src/survival.ts",
+      "either": 6,
       "partLabels": [
         "src",
         "src"
@@ -124,14 +80,75 @@
       ],
       "relation": "inside",
       "shared": 5
+    },
+    {
+      "a": "scripts/translate-all.mjs",
+      "b": "scripts/translate-readme.mjs",
+      "either": 12,
+      "partLabels": [
+        "scripts",
+        "scripts"
+      ],
+      "parts": [
+        "scripts",
+        "scripts"
+      ],
+      "relation": "inside",
+      "shared": 7
+    },
+    {
+      "a": "src/pinCorrections.ts",
+      "b": "src/survival.test.ts",
+      "either": 7,
+      "partLabels": [
+        "src",
+        "src"
+      ],
+      "parts": [
+        "src",
+        "src"
+      ],
+      "relation": "inside",
+      "shared": 4
+    },
+    {
+      "a": "src/survival.ts",
+      "b": "src/translateMarkdown.ts",
+      "either": 11,
+      "partLabels": [
+        "src",
+        "src"
+      ],
+      "parts": [
+        "src",
+        "src"
+      ],
+      "relation": "inside",
+      "shared": 6
+    },
+    {
+      "a": "scripts/translate-readme.mjs",
+      "b": "src/translateMarkdown.ts",
+      "either": 13,
+      "partLabels": [
+        "scripts",
+        "src"
+      ],
+      "parts": [
+        "scripts",
+        "src"
+      ],
+      "relation": "a-imports-b",
+      "shared": 7
     }
   ],
   "changesTogetherNote": [
+    "1 file changed together with its own test, as expected.",
     "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
-    "Window: 180 days; a pair counts from 3 shared commits, since 1 source file reaches 10 revisions; the floor rises to 10 when 25 do."
+    "Window: 180 days; a pair counts from 3 shared commits, since 2 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
-  "changesTogetherWithTests": 0,
-  "commit": "c15ac844dad0ebf7908dc4a6e338301fcdb6026b",
+  "changesTogetherWithTests": 1,
+  "commit": "b2f6230956533809f60be66c2e40829ac0b832f8",
   "defaultBranch": "main",
   "derived": "8 parts, mostly TypeScript (57 files), JavaScript (5), Python (4), CSS (2), shell (2) and Astro (1). Work enters through 5 doors; CI, Deploy site to GitHub Pages, Publish to npm, @mcptoolshop/polyglot-mcp and polyglot-mcp each reach 1 part, and CI is followed because it comes first by name. It publishes to npm. It deploys a site to GitHub Pages. People run polyglot-mcp. People import @mcptoolshop/polyglot-mcp.",
   "doors": [
@@ -372,14 +389,14 @@
   "duplicatesLead": null,
   "duplicatesNote": [],
   "edges": [],
-  "engine": "1.26.0",
+  "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-11-25T19:38:09.621Z",
+  "generatedAt": "2026-12-05T18:41:14.206Z",
   "limits": [
-    "5 writes and 15 reads use paths built at run time and are not named here.",
-    "12 writes and 24 reads go to a path their caller passes, not to this repository.",
+    "6 writes and 17 reads use paths built at run time and are not named here.",
+    "12 writes and 26 reads go to a path their caller passes, not to this repository.",
     "1 read goes to the directory the command is run in (LICENSE), not to this repository.",
-    "32 commands are built at run time and not followed, 30 of them in tests.",
+    "37 commands are built at run time and not followed, 35 of them in tests.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",
@@ -432,12 +449,12 @@
   "summaryFrom": null,
   "testFiles": 34,
   "testedBy": {
-    "scripts": 2,
+    "scripts": 3,
     "site": 0,
     "src": 31
   },
   "testedCodeParts": 3,
-  "unnamedWrites": 5,
+  "unnamedWrites": 6,
   "unread": [],
   "unreadFiles": 0,
   "unreadNote": [],
