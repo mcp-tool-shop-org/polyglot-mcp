@@ -46,6 +46,11 @@ import { OllamaClient } from "./ollama.js";
 import { LANGUAGES } from "./languages.js";
 import { PolyglotError } from "./errors.js";
 
+// Real SDK pieces (deliberately NOT mocked) — used to replay the captured
+// registrations through an actual tools/list round-trip.
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+
 // ── Helpers ──────────────────────────────────────────────────────
 
 // We can't easily import the McpServer tool handlers directly.
@@ -59,6 +64,7 @@ interface ToolRegistration {
   name: string;
   description: string;
   schema: Record<string, unknown>;
+  annotations: Record<string, unknown>;
   handler: (args: Record<string, unknown>) => Promise<unknown>;
 }
 
@@ -67,11 +73,12 @@ const registeredTools: ToolRegistration[] = [];
 vi.mock("@modelcontextprotocol/sdk/server/mcp.js", () => {
   return {
     McpServer: vi.fn().mockImplementation(function() { return {
-      tool: (name: string, description: string, schema: unknown, handler: unknown) => {
+      tool: (name: string, description: string, schema: unknown, annotations: unknown, handler: unknown) => {
         registeredTools.push({
           name,
           description,
           schema: schema as Record<string, unknown>,
+          annotations: annotations as Record<string, unknown>,
           handler: handler as ToolRegistration["handler"],
         });
       },
@@ -126,11 +133,12 @@ describe("MCP tool handlers", () => {
     }));
     vi.doMock("@modelcontextprotocol/sdk/server/mcp.js", () => ({
       McpServer: vi.fn().mockImplementation(function() { return {
-        tool: (name: string, description: string, schema: unknown, handler: unknown) => {
+        tool: (name: string, description: string, schema: unknown, annotations: unknown, handler: unknown) => {
           registeredTools.push({
             name,
             description,
             schema: schema as Record<string, unknown>,
+            annotations: annotations as Record<string, unknown>,
             handler: handler as ToolRegistration["handler"],
           });
         },
@@ -156,6 +164,91 @@ describe("MCP tool handlers", () => {
       expect(names).toContain("translate_readme");
       expect(names).toContain("list_languages");
       expect(names).toContain("check_status");
+    });
+  });
+
+  describe("tool annotation hints (tools/list)", () => {
+    const HINTS = [
+      "readOnlyHint",
+      "destructiveHint",
+      "idempotentHint",
+      "openWorldHint",
+    ] as const;
+
+    // Behaviour-accurate expectations, derived from auditing each handler and
+    // helper for disk writes / subprocesses / network (see the inline rationale
+    // on each tool in index.ts). list_languages is the only pure read; every
+    // other tool either spawns Ollama (subprocess) or writes files.
+    const EXPECTED: Record<
+      string,
+      Record<(typeof HINTS)[number], boolean>
+    > = {
+      translate: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      list_languages: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      translate_markdown: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      translate_all: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      translate_readme: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+      check_status: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    };
+
+    it("declares all four boolean hints on 100% of registered tools", () => {
+      expect(registeredTools.length).toBeGreaterThan(0);
+      for (const tool of registeredTools) {
+        expect(tool.annotations, `${tool.name} is missing annotations`).toBeDefined();
+        for (const hint of HINTS) {
+          expect(
+            typeof tool.annotations[hint],
+            `${tool.name}.${hint} must be an explicit boolean`
+          ).toBe("boolean");
+        }
+      }
+    });
+
+    it("sets behaviour-accurate hint values per tool", () => {
+      for (const tool of registeredTools) {
+        expect(EXPECTED[tool.name], `unexpected tool ${tool.name}`).toBeDefined();
+        expect(tool.annotations).toMatchObject(EXPECTED[tool.name]);
+      }
+      const names = registeredTools.map((t) => t.name).sort();
+      expect(names).toEqual(Object.keys(EXPECTED).sort());
+    });
+
+    it("emits all four hints through a real tools/list response", async () => {
+      // Replay the captured registrations onto a REAL McpServer and read them
+      // back the way a client does — through tools/list — proving the hints
+      // survive the SDK round-trip, not merely the registration call.
+      const { McpServer: RealMcpServer } = await vi.importActual<
+        typeof import("@modelcontextprotocol/sdk/server/mcp.js")
+      >("@modelcontextprotocol/sdk/server/mcp.js");
+
+      const realServer = new RealMcpServer({ name: "polyglot-mcp", version: "test" });
+      for (const t of registeredTools) {
+        realServer.tool(t.name, t.description, t.schema, t.annotations, t.handler);
+      }
+
+      const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+      const client = new Client({ name: "test-client", version: "0.0.0" });
+      await Promise.all([
+        realServer.connect(serverTransport),
+        client.connect(clientTransport),
+      ]);
+
+      try {
+        const { tools } = await client.listTools();
+        expect(tools.map((t) => t.name).sort()).toEqual(Object.keys(EXPECTED).sort());
+        for (const tool of tools) {
+          for (const hint of HINTS) {
+            expect(
+              typeof tool.annotations?.[hint],
+              `${tool.name}.${hint} absent from tools/list`
+            ).toBe("boolean");
+          }
+          expect(tool.annotations).toMatchObject(EXPECTED[tool.name]);
+        }
+      } finally {
+        await client.close();
+        await realServer.close();
+      }
     });
   });
 
