@@ -15,6 +15,8 @@
   <a href="https://mcp-tool-shop-org.github.io/polyglot-mcp/"><img src="https://img.shields.io/badge/Landing_Page-live-blue" alt="Landing Page"></a>
 </p>
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/mcp-tool-shop-org/polyglot-mcp)](https://m8ven.ai/mcp/mcp-tool-shop-org/polyglot-mcp?s=readme)
+
 ---
 
 ## What it does
