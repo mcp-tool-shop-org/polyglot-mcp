@@ -29,7 +29,7 @@ vi.mock("./translate.js", () => ({
   })),
 }));
 
-import { translateMarkdown } from "./translateMarkdown.js";
+import { translateMarkdown, splitTableCells } from "./translateMarkdown.js";
 import { translateBatch } from "./translate.js";
 import { extractCodeSpans } from "./codeSpans.js";
 
@@ -204,6 +204,53 @@ describe("translateMarkdown — inline code-span protection", () => {
     expect(result.markdown).toContain("``foo `bar` baz``");
     expect(inlineSpans(result.markdown)).toEqual(["``x``", "``foo `bar` baz``"]);
     expect(inlineSpans(result.markdown).filter((s) => DEVANAGARI.test(s))).toEqual([]);
+    expect(DEVANAGARI.test(result.markdown)).toBe(true);
+  });
+
+  it("keeps escaped table pipes inside a code span byte-for-byte (#69)", async () => {
+    // The #69 defect: a command-table cell `cast-preset save\|list\|apply\|delete` came
+    // back with a space after each backslash (`save\ | list\ ...`), unescaping the pipes
+    // and splitting the row into extra columns in every language. `\|` in the literals is
+    // a literal backslash + pipe. The transliterating mock stands in for the model.
+    const md = [
+      "| Command | Notes |",
+      "| --- | --- |",
+      "| `cast-preset save\\|list\\|apply\\|delete` | Manage casting presets. |",
+      "| `new <file\\|folder>` | Scaffold a file or folder. |",
+    ].join("\n");
+
+    const result = await translateMarkdown(md, "en", "hi", { cache: false });
+
+    // The two spans come back exactly as authored — backslash-pipes intact, no spaces inserted.
+    expect(result.markdown).toContain("`cast-preset save\\|list\\|apply\\|delete`");
+    expect(result.markdown).toContain("`new <file\\|folder>`");
+    expect(inlineSpans(result.markdown)).toEqual([
+      "`cast-preset save\\|list\\|apply\\|delete`",
+      "`new <file\\|folder>`",
+    ]);
+    // No `\ |` unescaped pipe-with-space leaked out: the defect inserted a space after each
+    // backslash, which is what unescapes the pipe and splits the row into extra columns.
+    expect(result.markdown).not.toMatch(/\\ \|/);
+    // The table keeps its shape: two code-span rows plus a header and separator, and each data
+    // row splits into exactly two cells once the escaped pipes are honoured (splitTableCells).
+    const rows = result.markdown.split("\n").filter((l) => l.startsWith("|"));
+    expect(rows).toHaveLength(4);
+    for (const line of rows.filter((l) => l.includes("cast-preset") || l.includes("<file"))) {
+      expect(splitTableCells(line)).toHaveLength(2);
+    }
+  });
+
+  it("does not translate a <placeholder> that lives inside a code span (#69)", async () => {
+    // `<file\|folder>` inside a code span is literal text, not a token to localize; #69 saw it
+    // become `<archivo\|carpeta>`, `<fichier\|dossier>`, `<ファイル\|フォルダ>` and so on. It must
+    // survive byte-for-byte and carry none of the target script, while the prose around it is translated.
+    const md = "Run `new <file\\|folder>` to scaffold a new entry before you start.";
+    const result = await translateMarkdown(md, "en", "hi", { cache: false });
+
+    expect(result.markdown).toContain("`new <file\\|folder>`");
+    expect(inlineSpans(result.markdown)).toEqual(["`new <file\\|folder>`"]);
+    expect(inlineSpans(result.markdown).filter((s) => DEVANAGARI.test(s))).toEqual([]);
+    // Proof the pipeline really ran rather than passing on a no-op: the prose was translated.
     expect(DEVANAGARI.test(result.markdown)).toBe(true);
   });
 });

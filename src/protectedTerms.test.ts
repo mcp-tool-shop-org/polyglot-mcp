@@ -28,6 +28,39 @@ import { PolyglotError } from "./errors.js";
 
 const spansIn = (text: string, set = DEFAULT_PROTECTED_TERMS) => findProtectedSpans(text, set).map((m) => m.source);
 
+/**
+ * Assert `run(size)` scales roughly linearly, not quadratically (#54). The old form asserted a
+ * wall-clock ceiling on one input size, which is a benchmark pinned to the runner's speed and
+ * flaked on slow CI. This checks the *shape* of the cost (time at N vs 4N; linear ~4x, quadratic
+ * ~16x) which is speed-independent. Hardened against the noise of timing a few-ms operation by
+ * taking the minimum of repeated runs and the smallest ratio over a few attempts; a quadratic
+ * function never nears 4x on any attempt, so the guard still bites. See the twin in survival.test.ts.
+ */
+function expectLinearScaling(
+  run: (size: number) => unknown,
+  baseSize: number,
+  { ratioCeiling = 8, reps = 5, attempts = 5 } = {},
+): void {
+  const minTime = (size: number): number => {
+    let best = Infinity;
+    for (let i = 0; i < reps; i++) {
+      const start = performance.now();
+      run(size);
+      best = Math.min(best, performance.now() - start);
+    }
+    return best;
+  };
+  run(baseSize);
+  run(baseSize * 4);
+  let bestRatio = Infinity;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const ratio = minTime(baseSize * 4) / Math.max(minTime(baseSize), 0.05);
+    bestRatio = Math.min(bestRatio, ratio);
+    if (bestRatio < ratioCeiling) return;
+  }
+  expect(bestRatio, `4N/N time ratio ${bestRatio.toFixed(2)} (expected < ${ratioCeiling} for linear scaling, ~16 for quadratic)`).toBeLessThan(ratioCeiling);
+}
+
 describe("protected terms — default patterns", () => {
   for (const d of DEFAULT_PATTERNS) {
     for (const example of d.examples) {
@@ -169,20 +202,17 @@ describe("protected terms — link-target", () => {
     expect(urlsEnabled(buildProtectedTerms({ disable: ["url"] }))).toBe(false);
   });
 
-  it("finishes parenthesised-title and whitespace-lookbehind inputs in under 100 ms at N = 32,000 (round 3 F1)", () => {
+  it("scans parenthesised-title and whitespace-lookbehind inputs in linear time, not quadratic (round 3 F1, #54)", () => {
     const N = 32_000;
-    for (const [label, input, expected] of [
-      ["[a](b (", "[a](b (".repeat(N), []],
-      ["[a](#b (", "[a](#b (".repeat(N), []],
-      ["[a]( spaces", "[a](" + " ".repeat(N) + "x", []],
-      ["[a]: spaces", "[a]:" + " ".repeat(N) + "x", ["x"]],
+    for (const [label, make, expected] of [
+      ["[a](b (", (n: number) => "[a](b (".repeat(n), []],
+      ["[a](#b (", (n: number) => "[a](#b (".repeat(n), []],
+      ["[a]( spaces", (n: number) => "[a](" + " ".repeat(n) + "x", []],
+      ["[a]: spaces", (n: number) => "[a]:" + " ".repeat(n) + "x", ["x"]],
     ] as const) {
-      const start = performance.now();
-      const spans = spansIn(input);
-      const elapsedMs = performance.now() - start;
-      expect(spans, label).toEqual(expected);
-      // A linear-time budget, not a benchmark: slow CI runners need ~150 ms where the quadratic scan needs seconds.
-      expect(elapsedMs, `${label}: ${elapsedMs.toFixed(1)}ms`).toBeLessThan(1000);
+      // Correctness at the base size, then linear scaling of the scan itself.
+      expect(spansIn(make(N)), label).toEqual(expected);
+      expectLinearScaling((n) => spansIn(make(n)), N);
     }
   });
 

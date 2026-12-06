@@ -11,6 +11,7 @@ import {
   isTranslatableCell,
   parseTable,
   reassembleTable,
+  splitTableCells,
   cleanTranslation,
   extractTaglineText,
   rebuildTagline,
@@ -184,11 +185,43 @@ describe("isTranslatableCell", () => {
 
 // ─── parseTable / reassembleTable ──────────────────────────────────
 
+describe("splitTableCells", () => {
+  it("splits a plain row on its column delimiters", () => {
+    expect(splitTableCells("| A | B | C |")).toEqual([" A ", " B ", " C "]);
+  });
+
+  it("does not split on an escaped pipe or a pipe inside a code span (#69)", () => {
+    // `\|` in the literal is a literal backslash + pipe. Both cells must stay whole.
+    const row = "| `cast-preset save\\|list\\|apply\\|delete` | Manage casting presets. |";
+    expect(splitTableCells(row)).toEqual([
+      " `cast-preset save\\|list\\|apply\\|delete` ",
+      " Manage casting presets. ",
+    ]);
+    // A pipe inside an inline code span is content too, even when unescaped.
+    expect(splitTableCells("| `a|b` | c |")).toEqual([" `a|b` ", " c "]);
+  });
+
+  it("reassembles byte-for-byte after a no-op parse of a row with escaped pipes (#69)", () => {
+    const table =
+      "| Command | Notes |\n| --- | --- |\n| `cast-preset save\\|list\\|apply\\|delete` | Manage presets. |";
+    const { parsed } = parseTable(table);
+    expect(reassembleTable(parsed, new Map())).toBe(table);
+  });
+});
+
 describe("parseTable", () => {
   it("identifies separator rows", () => {
     const table = "| A | B |\n|---|---|\n| foo | bar |";
     const { parsed } = parseTable(table);
     expect(parsed[1].type).toBe("separator");
+  });
+
+  it("keeps a code-span cell with escaped pipes as one non-translatable cell (#69)", () => {
+    const table =
+      "| Command | Notes |\n| --- | --- |\n| `cast-preset save\\|list\\|apply\\|delete` | Manage presets. |";
+    const { translatableCells } = parseTable(table);
+    // The code span is one cell and is not translatable; only the prose cells are offered up.
+    expect(translatableCells.map((c) => c.text)).toEqual(["Command", "Notes", "Manage presets."]);
   });
 
   it("finds translatable cells", () => {

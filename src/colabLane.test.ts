@@ -2279,22 +2279,41 @@ describe("polyglot-mcp Colab translation lane", () => {
       );
       expect(res.code).not.toBe(0);
 
-      // Wait up to 20s for detached wall watcher to detect launcher death mid-salvage and write outcome.draft.json + window.json + stops.log
+      // Root cause of the old (ask3.2) flake (#76): two independent processes write the files this
+      // test asserts on. The detached wall watcher writes outcome.draft.json / window.json / stops.log
+      // after it sees the launcher is gone; restarts.log is written earlier and separately, by the
+      // launcher's own salvage step shelling out to `colab restart-kernel`. The wait loop gated only on
+      // the watcher's three files, so under full-file load the read of restarts.log could land before
+      // the salvage subprocess's write was visible, and existsSync returned false. Gate on restarts.log
+      // too, so the test waits for the artifact it is about to assert rather than racing it. This does
+      // not relax the assertion (a genuinely missing file still fails at the same 20 s deadline) and
+      // does not raise any timeout.
       const deadline = Date.now() + 20000;
       while (Date.now() < deadline) {
         if (
           existsSync(join(outDir, "outcome.draft.json")) &&
           existsSync(join(outDir, "window.json")) &&
-          existsSync(join(stateDir, "stops.log"))
+          existsSync(join(stateDir, "stops.log")) &&
+          existsSync(join(stateDir, "restarts.log"))
         ) {
           break;
         }
         await new Promise((r) => setTimeout(r, 100));
       }
 
-      expect(existsSync(join(outDir, "cleanup_started.txt"))).toBe(true);
-      expect(existsSync(join(stateDir, "restarts.log"))).toBe(true);
-      expect(existsSync(join(stateDir, "stops.log"))).toBe(true);
+      // Keep a snapshot of both dirs and the salvage/guard logs in the failure message, so the next
+      // flake (if any) is readable from the assertion alone — the temp dir is deleted in finally.
+      const tail = (p: string, n = 2000) => (existsSync(p) ? readFileSync(p, "utf-8").slice(-n) : "<absent>");
+      const diag =
+        `\nstateDir=${existsSync(stateDir) ? JSON.stringify(readdirSync(stateDir)) : "<absent>"}` +
+        `\noutDir=${existsSync(outDir) ? JSON.stringify(readdirSync(outDir)) : "<absent>"}` +
+        `\nguards.log(tail)=${tail(join(outDir, "guards.log"))}` +
+        `\nbundle_now.log(tail)=${tail(join(outDir, "bundle_now.log"))}` +
+        `\nwatcher_wait.txt=${tail(join(outDir, "watcher_wait.txt"), 200)}`;
+
+      expect(existsSync(join(outDir, "cleanup_started.txt")), `cleanup_started.txt missing${diag}`).toBe(true);
+      expect(existsSync(join(stateDir, "restarts.log")), `restarts.log missing (salvage restart-kernel never recorded)${diag}`).toBe(true);
+      expect(existsSync(join(stateDir, "stops.log")), `stops.log missing${diag}`).toBe(true);
       expect(readFileSync(join(stateDir, "stops.log"), "utf-8")).toContain("STOP -s polyglot-mut2-midcleanup");
       expect(existsSync(join(stateDir, "open_sessions", "polyglot-mut2-midcleanup.json"))).toBe(false);
 
