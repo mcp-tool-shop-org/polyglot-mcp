@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-06
+
+### Fixed
+- Added behavior-accurate 4-hint `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) across all 6 MCP tools ([#105](https://github.com/mcp-tool-shop-org/polyglot-mcp/pull/105)).
+- Bumped `@modelcontextprotocol/sdk` to `1.32.2`, added M8ven Live Score badge, replaced wall-clock scaling guards, and cleared HIGH/CRITICAL lockfile advisories.
+
 ## [1.12.1] - 2026-12-01
 
 - feat(translate-all): kept-linked partial re-runs, receipt path check, and stale-source signal (#68) (#90)
