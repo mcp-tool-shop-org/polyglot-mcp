@@ -110,6 +110,14 @@ server.tool(
         'Custom term overrides as {"source term": "target translation"}. Merged with the built-in software glossary.'
       ),
   },
+  {
+    // Returns translated text; starts Ollama (subprocess) and calls the local
+    // Ollama HTTP API, but writes nothing to disk.
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   async ({ text, from, to, model, glossary }, extra) => {
     try {
       const { report } = makeProgress(extra as Extra);
@@ -161,6 +169,14 @@ server.tool(
   "list_languages",
   "List all 57 languages supported by TranslateGemma for translation.",
   {},
+  {
+    // Pure in-process read of a static language table: no disk writes, no
+    // subprocess, no network. The only genuinely read-only tool here.
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
   async () => {
     const lines = LANGUAGES.map((l) => `${l.code.padEnd(8)} ${l.name}`);
     return {
@@ -191,6 +207,14 @@ server.tool(
       .describe('Ollama model (default: "translategemma:27b")'),
     onLostSpan: onLostSpanParam,
     onUntranslated: onUntranslatedParam,
+  },
+  {
+    // Returns translated markdown; starts Ollama (subprocess) and calls the
+    // Ollama HTTP API. Runs with the file cache disabled, so no disk writes.
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
   },
   async ({ markdown, from, to, model, onLostSpan, onUntranslated }, extra) => {
     try {
@@ -269,6 +293,14 @@ server.tool(
       .describe("Inject a language nav bar at the top of each output (default: true)"),
     onLostSpan: onLostSpanParam,
     onUntranslated: onUntranslatedParam,
+  },
+  {
+    // Returns translated markdown for each language; starts Ollama (subprocess)
+    // and calls the Ollama HTTP API. The file cache is disabled, so no disk writes.
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
   },
   async ({ markdown, from, languages, model, concurrency, navBar, onLostSpan, onUntranslated }, extra) => {
     try {
@@ -377,6 +409,15 @@ server.tool(
     onLostSpan: onLostSpanParam,
     onUntranslated: onUntranslatedParam,
   },
+  {
+    // WRITES README.<lang>.md files to disk and overwrites the source README's
+    // nav bar (destructive), starts Ollama (subprocess), and calls the Ollama
+    // HTTP API. Re-running rewrites those files, so it is not idempotent.
+    readOnlyHint: false,
+    destructiveHint: true,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   async ({ readmePath, tier, model, languages, concurrency, navBar, onLostSpan, onUntranslated }, extra) => {
     try {
       const { report } = makeProgress(extra as Extra);
@@ -434,6 +475,14 @@ server.tool(
   "check_status",
   "Check if Ollama is running and TranslateGemma models are available. Attempts to auto-start Ollama if not running.",
   {},
+  {
+    // Looks read-only, but ensureRunning() may spawn `ollama serve` (subprocess)
+    // and it queries the Ollama HTTP API — so it is not read-only.
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   async (_args, extra) => {
     const { report } = makeProgress(extra as Extra);
     report(0, 3, "Checking Ollama…");
