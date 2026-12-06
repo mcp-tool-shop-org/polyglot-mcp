@@ -10,11 +10,11 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, rmSync, readdirSync, readFileSync, writeFileSync, utimesSync } from "node:fs";
+import { mkdtempSync, rmSync, readdirSync, writeFileSync, utimesSync, renameSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawn } from "node:child_process";
-import ts from "typescript";
+import { spawn, execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   cacheKey,
   createCache,
@@ -181,13 +181,21 @@ describe("saveCache — one file, several writers", () => {
   it(
     "loses no entries when separate processes save at the same time",
     async () => {
-      // The children need JavaScript, and Node 20 cannot strip types, so run
-      // them on this module transpiled. It imports only node: builtins.
-      const source = readFileSync(new URL("./cache.ts", import.meta.url), "utf-8");
-      const { outputText } = ts.transpileModule(source, {
-        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-      });
-      writeFileSync(join(dir, "cache.mjs"), outputText);
+      // The children need JavaScript, and Node 20 cannot strip types, so
+      // compile this module — it imports only node: builtins — ahead of time.
+      // TypeScript 7 dropped the in-process transpileModule API, so drive the
+      // project's own tsc through its CLI; it emits the same ESM.
+      const tscBin = fileURLToPath(new URL("../node_modules/typescript/bin/tsc", import.meta.url));
+      const cacheTs = fileURLToPath(new URL("./cache.ts", import.meta.url));
+      execFileSync(
+        process.execPath,
+        [tscBin, cacheTs, "--ignoreConfig", "--types", "node", "--lib", "es2022",
+          "--module", "esnext", "--target", "es2022", "--moduleResolution", "bundler", "--outDir", dir],
+        { cwd: fileURLToPath(new URL("..", import.meta.url)) },
+      );
+      // No package.json in the temp dir, so .js would load as CommonJS; the
+      // writer imports ./cache.mjs.
+      renameSync(join(dir, "cache.js"), join(dir, "cache.mjs"));
       writeFileSync(
         join(dir, "writer.mjs"),
         [
