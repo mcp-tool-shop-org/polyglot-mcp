@@ -23,6 +23,10 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # @vitest/coverage-v8 >= 5.0.0 drops Node 20 support required by CI.
+      - dependency-name: "@vitest/coverage-v8"
+        versions: [">= 5.0.0"]
 
   # GitHub Actions
   - package-ecosystem: github-actions
