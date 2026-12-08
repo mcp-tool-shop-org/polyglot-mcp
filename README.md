@@ -14,6 +14,7 @@
   <a href="https://ollama.com/library/translategemma"><img src="https://img.shields.io/badge/TranslateGemma-Ollama-blue" alt="TranslateGemma"></a>
   <a href="https://mcp-tool-shop-org.github.io/polyglot-mcp/"><img src="https://img.shields.io/badge/Landing_Page-live-blue" alt="Landing Page"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/mcp-tool-shop-org/polyglot-mcp"><img src="https://api.scorecard.dev/projects/github.com/mcp-tool-shop-org/polyglot-mcp/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/en/projects/17822"><img src="https://www.bestpractices.dev/projects/17822/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/mcp-tool-shop-org/polyglot-mcp)](https://m8ven.ai/mcp/mcp-tool-shop-org/polyglot-mcp?s=readme)
