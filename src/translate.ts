@@ -134,6 +134,9 @@ ${joinedText}`;
 
 /** @internal Split text into chunks at paragraph/sentence boundaries. */
 export function chunkText(text: string, maxChars: number): string[] {
+  if (!Number.isFinite(maxChars) || maxChars < 1) {
+    throw new RangeError(`maxChars must be a finite number >= 1 (got ${maxChars})`);
+  }
   if (text.length <= maxChars) return [text];
 
   const chunks: string[] = [];
@@ -148,9 +151,11 @@ export function chunkText(text: string, maxChars: number): string[] {
     // Try to split at paragraph boundary
     let splitAt = remaining.lastIndexOf("\n\n", maxChars);
     if (splitAt < maxChars * 0.3) {
-      // Try sentence boundary
-      splitAt = remaining.lastIndexOf(". ", maxChars);
-      if (splitAt < maxChars * 0.3) {
+      // Try sentence boundary (leave room to include the trailing ".")
+      splitAt = maxChars > 1 ? remaining.lastIndexOf(". ", maxChars - 1) : -1;
+      if (splitAt >= maxChars * 0.3) {
+        splitAt += 1; // include the period
+      } else {
         // Try any newline
         splitAt = remaining.lastIndexOf("\n", maxChars);
         if (splitAt < maxChars * 0.3) {
@@ -158,7 +163,6 @@ export function chunkText(text: string, maxChars: number): string[] {
           splitAt = maxChars;
         }
       }
-      if (splitAt > 0 && remaining[splitAt] === ".") splitAt += 1; // include the period
     }
 
     chunks.push(remaining.slice(0, splitAt).trimEnd());

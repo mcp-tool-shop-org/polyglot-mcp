@@ -7,7 +7,7 @@ updates:
     schedule:
       interval: monthly
       day: monday
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     reviewers:
       - mcp-tool-shop-org
     labels:
@@ -30,12 +30,22 @@ updates:
       - dependency-name: "vitest"
         versions: [">= 5.0.0"]
 
+  # site npm dependencies
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: monthly
+      day: monday
+    open-pull-requests-limit: 0
+    labels:
+      - dependencies
+
   # GitHub Actions
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
       day: monday
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     labels:
       - ci

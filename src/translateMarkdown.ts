@@ -209,7 +209,7 @@ export function segmentMarkdown(md: string): Segment[] {
       while (
         i < lines.length &&
         lines[i].trim() !== "" &&
-        !/^(---|#{1,6}\s)/.test(lines[i])
+        !/^(---\s*$|#{1,6}\s)/.test(lines[i])
       ) {
         block.push(lines[i]);
         i++;
@@ -271,7 +271,7 @@ export function segmentMarkdown(md: string): Segment[] {
     while (
       i < lines.length &&
       lines[i].trim() !== "" &&
-      !/^(```|<!--|<[a-z]|---|#{1,6}\s|\||>\s)/i.test(lines[i])
+      !/^(```|<!--|<[a-z]|---\s*$|#{1,6}\s|\||>\s)/i.test(lines[i])
     ) {
       para.push(lines[i]);
       i++;

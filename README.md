@@ -13,6 +13,7 @@
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-20%2B-brightgreen.svg" alt="node 20+"></a>
   <a href="https://ollama.com/library/translategemma"><img src="https://img.shields.io/badge/TranslateGemma-Ollama-blue" alt="TranslateGemma"></a>
   <a href="https://mcp-tool-shop-org.github.io/polyglot-mcp/"><img src="https://img.shields.io/badge/Landing_Page-live-blue" alt="Landing Page"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/mcp-tool-shop-org/polyglot-mcp"><img src="https://api.scorecard.dev/projects/github.com/mcp-tool-shop-org/polyglot-mcp/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/mcp-tool-shop-org/polyglot-mcp)](https://m8ven.ai/mcp/mcp-tool-shop-org/polyglot-mcp?s=readme)
