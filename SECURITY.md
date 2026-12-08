@@ -9,7 +9,10 @@
 
 ## Reporting a Vulnerability
 
-Email: **64996768+mcp-tool-shop@users.noreply.github.com**
+Please report security vulnerabilities privately via GitHub Security Advisories:
+
+- **Preferred:** [Open a private security advisory](https://github.com/mcp-tool-shop-org/polyglot-mcp/security/advisories/new)
+- **Email:** **64996768+mcp-tool-shop@users.noreply.github.com**
 
 Include:
 - Description of the vulnerability
@@ -24,6 +27,7 @@ Include:
 | Acknowledge report | 48 hours |
 | Assess severity | 7 days |
 | Release fix | 30 days |
+| Coordinated disclosure SLA | 90 days |
 
 ## Scope
 
