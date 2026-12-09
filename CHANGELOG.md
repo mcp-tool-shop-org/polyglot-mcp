@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.12.3] - 2026-12-08
+
+### Security & Verification
+- Added OpenSSF Scorecard workflow, pinned GitHub Actions to commit SHAs with least-privilege permissions, configured Dependabot, and added OpenSSF Best Practices Passing documentation/badge ([#107](https://github.com/mcp-tool-shop-org/polyglot-mcp/pull/107), [#108](https://github.com/mcp-tool-shop-org/polyglot-mcp/pull/108), [#109](https://github.com/mcp-tool-shop-org/polyglot-mcp/pull/109)).
+- Added `fast-check` property/fuzz test suite (`src/fuzz.test.ts`) and hardened `chunkText` (`maxChars` bounds/sentence-split edge cases) and `segmentMarkdown` (`---` boundary matching).
+
 ## [1.12.2] - 2026-12-06
 
 ### Fixed
