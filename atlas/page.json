@@ -20,48 +20,70 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 5,
       "assigned": 0,
-      "changed": 24,
+      "changed": 22,
       "moved": 0,
-      "parts": 5,
+      "parts": 4,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "door",
+        "sentence": "CI now also runs src/colab.test.ts and src/fuzz.test.ts.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "src/colab.test.ts",
+          "src/fuzz.test.ts"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "Publish to npm now also runs src/colab.test.ts and src/fuzz.test.ts.",
+        "subjects": [
+          ".github/workflows/publish.yml",
+          "src/colab.test.ts",
+          "src/fuzz.test.ts"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`13 9 * * 1`), Monday at 09:13 UTC; or by hand. It runs no file this map can see.",
+        "subjects": [
+          ".github/workflows/scorecard.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "And 1 more change to a door.",
+        "subjects": []
+      },
+      {
         "kind": "landing",
-        "sentence": "README.pt-BR.md is now also read by src/translateAll.test.ts.",
+        "sentence": "README.pt-BR.md is now also read by src/colab.test.ts.",
         "subjects": [
           "README.pt-BR.md",
-          "src/translateAll.test.ts"
+          "src/colab.test.ts"
         ]
       },
       {
         "kind": "landing",
-        "sentence": "README.zh.md is now also read by src/translateAll.test.ts.",
+        "sentence": "README.zh.md is now also read by src/colab.test.ts.",
         "subjects": [
           "README.zh.md",
-          "src/translateAll.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "scripts/translate-all.mjs is now also read by src/translateAll.test.ts.",
-        "subjects": [
-          "scripts/translate-all.mjs",
-          "src/translateAll.test.ts"
+          "src/colab.test.ts"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "24 files changed content, across 5 parts.",
+        "sentence": "5 files added and 22 changed content, across 4 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "c15ac844dad0ebf7908dc4a6e338301fcdb6026b",
-      "generatedAt": "2026-11-25T19:38:09.621Z"
+      "commit": "b2f6230956533809f60be66c2e40829ac0b832f8",
+      "generatedAt": "2026-12-05T18:41:14.206Z"
     },
     "unchanged": false
   },
@@ -70,6 +92,21 @@
       "a": "src/pinCorrections.ts",
       "b": "src/survival.ts",
       "either": 6,
+      "partLabels": [
+        "src",
+        "src"
+      ],
+      "parts": [
+        "src",
+        "src"
+      ],
+      "relation": "inside",
+      "shared": 5
+    },
+    {
+      "a": "src/protectedTerms.test.ts",
+      "b": "src/survival.test.ts",
+      "either": 7,
       "partLabels": [
         "src",
         "src"
@@ -97,9 +134,24 @@
       "shared": 7
     },
     {
+      "a": "scripts/translate-all.mjs",
+      "b": "src/translateAll.ts",
+      "either": 10,
+      "partLabels": [
+        "scripts",
+        "src"
+      ],
+      "parts": [
+        "scripts",
+        "src"
+      ],
+      "relation": "a-imports-b",
+      "shared": 5
+    },
+    {
       "a": "src/pinCorrections.ts",
       "b": "src/survival.test.ts",
-      "either": 7,
+      "either": 8,
       "partLabels": [
         "src",
         "src"
@@ -110,47 +162,16 @@
       ],
       "relation": "inside",
       "shared": 4
-    },
-    {
-      "a": "src/survival.ts",
-      "b": "src/translateMarkdown.ts",
-      "either": 11,
-      "partLabels": [
-        "src",
-        "src"
-      ],
-      "parts": [
-        "src",
-        "src"
-      ],
-      "relation": "inside",
-      "shared": 6
-    },
-    {
-      "a": "scripts/translate-readme.mjs",
-      "b": "src/translateMarkdown.ts",
-      "either": 13,
-      "partLabels": [
-        "scripts",
-        "src"
-      ],
-      "parts": [
-        "scripts",
-        "src"
-      ],
-      "relation": "a-imports-b",
-      "shared": 7
     }
   ],
   "changesTogetherNote": [
-    "1 file changed together with its own test, as expected.",
     "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
     "Window: 180 days; a pair counts from 3 shared commits, since 2 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
-  "changesTogetherWithTests": 1,
-  "commit": "b2f6230956533809f60be66c2e40829ac0b832f8",
+  "changesTogetherWithTests": 0,
+  "commit": "121fb9aece24752debbbce8d06484f87a8718d1d",
   "defaultBranch": "main",
-  "derived": "8 parts, mostly TypeScript (57 files), JavaScript (5), Python (4), CSS (2), shell (2) and Astro (1). Work enters through 5 doors; CI, Deploy site to GitHub Pages, Publish to npm, @mcptoolshop/polyglot-mcp and polyglot-mcp each reach 1 part, and CI is followed because it comes first by name. It publishes to npm. It deploys a site to GitHub Pages. People run polyglot-mcp. People import @mcptoolshop/polyglot-mcp.",
+  "derived": "8 parts, mostly TypeScript (60 files), JavaScript (5), Python (4), CSS (2), shell (2) and Astro (1). Work enters through 6 doors; CI, Deploy site to GitHub Pages, Publish to npm, @mcptoolshop/polyglot-mcp and polyglot-mcp each reach 1 part, and CI is followed because it comes first by name. It publishes to npm. It deploys a site to GitHub Pages. People run polyglot-mcp. People import @mcptoolshop/polyglot-mcp.",
   "doors": [
     {
       "builds": [
@@ -168,15 +189,17 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 54
+          "files": 57
         }
       ],
       "runs": [
         "src/cache.concurrency.test.ts",
         "src/cache.test.ts",
         "src/codeSpans.test.ts",
+        "src/colab.test.ts",
         "src/colabLane.test.ts",
         "src/errors.test.ts",
+        "src/fuzz.test.ts",
         "src/glossary.test.ts",
         "src/index.test.ts",
         "src/integration.test.ts",
@@ -207,8 +230,8 @@
         "src/validate.test.ts",
         "src/version.test.ts"
       ],
-      "runsCount": 34,
-      "runsMore": 31,
+      "runsCount": 36,
+      "runsMore": 33,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -267,15 +290,17 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 54
+          "files": 57
         }
       ],
       "runs": [
         "src/cache.concurrency.test.ts",
         "src/cache.test.ts",
         "src/codeSpans.test.ts",
+        "src/colab.test.ts",
         "src/colabLane.test.ts",
         "src/errors.test.ts",
+        "src/fuzz.test.ts",
         "src/glossary.test.ts",
         "src/index.test.ts",
         "src/integration.test.ts",
@@ -306,14 +331,37 @@
         "src/validate.test.ts",
         "src/version.test.ts"
       ],
-      "runsCount": 34,
-      "runsMore": 31,
+      "runsCount": 36,
+      "runsMore": 33,
       "sends": [
         "publishes to npm"
       ],
       "stages": [],
       "triggers": [
         "when a release is published",
+        "or by hand"
+      ]
+    },
+    {
+      "checks": [],
+      "checksCount": 0,
+      "checksMore": 0,
+      "file": ".github/workflows/scorecard.yml",
+      "id": ".github/workflows/scorecard.yml",
+      "landings": [],
+      "name": "OpenSSF Scorecard",
+      "pushes": false,
+      "reach": [],
+      "runs": [],
+      "runsCount": 0,
+      "runsMore": 0,
+      "sends": [
+        "uploads a SARIF report to code scanning"
+      ],
+      "stages": [],
+      "triggers": [
+        "on a `branch_protection_rule` event",
+        "on a schedule (`13 9 * * 1`), Monday at 09:13 UTC",
         "or by hand"
       ]
     },
@@ -331,13 +379,14 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 20
+          "files": 21
         }
       ],
       "runs": [
         "src/index.ts",
         "src/cache.ts",
         "src/codeSpans.ts",
+        "src/colab.ts",
         "src/glossary.ts",
         "src/languages.ts",
         "src/ollama.ts",
@@ -352,8 +401,8 @@
         "src/translateMarkdown.ts",
         "src/validate.ts"
       ],
-      "runsCount": 16,
-      "runsMore": 13,
+      "runsCount": 17,
+      "runsMore": 14,
       "sends": [],
       "stages": [],
       "triggers": []
@@ -372,7 +421,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 19
+          "files": 20
         }
       ],
       "runs": [
@@ -391,10 +440,10 @@
   "edges": [],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-05T18:41:14.206Z",
+  "generatedAt": "2026-12-11T13:22:31.455Z",
   "limits": [
     "6 writes and 17 reads use paths built at run time and are not named here.",
-    "12 writes and 26 reads go to a path their caller passes, not to this repository.",
+    "12 writes and 27 reads go to a path their caller passes, not to this repository.",
     "1 read goes to the directory the command is run in (LICENSE), not to this repository.",
     "37 commands are built at run time and not followed, 35 of them in tests.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
@@ -439,7 +488,7 @@
     ".github/workflows/ci.yml",
     "src/index.ts",
     "src/translate.ts",
-    "src/ollama.ts",
+    "src/colab.ts",
     "src/numCtx.ts",
     "src/codeSpans.ts",
     "src/protectedTerms.ts",
@@ -447,11 +496,11 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 34,
+  "testFiles": 36,
   "testedBy": {
     "scripts": 3,
     "site": 0,
-    "src": 31
+    "src": 33
   },
   "testedCodeParts": 3,
   "unnamedWrites": 6,

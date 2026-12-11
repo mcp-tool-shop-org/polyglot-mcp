@@ -11,6 +11,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { translateMarkdown, type TranslateMarkdownOptions } from "./translateMarkdown.js";
 import { Semaphore } from "./semaphore.js";
+import {
+  loadPolyglotColabConfig,
+  runShardedColabLanguages,
+  type PolyglotColabConfig,
+} from "./colab.js";
+import type { ColabExecutor } from "@mcptoolshop/colab-compute";
 import type { ProtectedTermSet } from "./protectedTerms.js";
 import type { PinFile } from "./pins.js";
 import {
@@ -90,6 +96,10 @@ export interface TranslateAllOptions {
    * with each language; "fail" turns a language with any into an error.
    */
   onUntranslated?: UntranslatedPolicy;
+  /** Explicit Google Colab config override (defaults to `POLYGLOT_PROVIDER=colab` env). */
+  colab?: PolyglotColabConfig;
+  /** Test seam for zero-spend Colab sharding tests. */
+  colabExecutor?: ColabExecutor;
 }
 
 export interface TranslateAllLanguageResult {
@@ -760,62 +770,133 @@ export async function translateAll(
   const results: TranslateAllLanguageResult[] = [];
   let completed = 0;
 
-  const sem = new Semaphore(concurrency);
+  const colabConfig = options.colab ?? loadPolyglotColabConfig();
+  if (colabConfig) {
+    const model = options.model ?? colabConfig.defaultModel;
+    const targetByCode = new Map(targets.map((t) => [t.code, t]));
+    const summary = await runShardedColabLanguages<TranslateAllLanguageResult>({
+      config: colabConfig,
+      model,
+      items: targets.map((t) => ({ id: t.code, payload: t.code })),
+      executor: options.colabExecutor,
+      runForWorker: async (langCode, workerClient) => {
+        const lang = targetByCode.get(langCode)!;
+        const langStart = Date.now();
+        try {
+          const result = await translateMarkdown(markdown, sourceLang, lang.code, {
+            model,
+            client: workerClient,
+            cache: false,
+            terms: options.terms,
+            pins: options.pins,
+            onLostSpan: options.onLostSpan ?? "report",
+            onUntranslated: options.onUntranslated ?? "report",
+          });
+          const langResult: TranslateAllLanguageResult = {
+            lang: lang.code,
+            name: lang.name,
+            status: "ok",
+            fileSuffix: lang.file ?? lang.code,
+            markdown: result.markdown,
+            lostSpans: result.lostSpans,
+            untranslated: result.untranslated,
+            fallbacks: result.fallbacks,
+            durationMs: Date.now() - langStart,
+          };
+          completed++;
+          options.onProgress?.(completed, targets.length, lang.name);
+          return langResult;
+        } catch (err) {
+          const langResult: TranslateAllLanguageResult = {
+            lang: lang.code,
+            name: lang.name,
+            status: "error",
+            fileSuffix: lang.file ?? lang.code,
+            error: err instanceof Error ? err.message : String(err),
+            ...(err instanceof LostSpanError ? { lostSpans: err.lostSpans } : {}),
+            ...(err instanceof UntranslatedError ? { untranslated: err.untranslated } : {}),
+            durationMs: Date.now() - langStart,
+          };
+          completed++;
+          options.onProgress?.(completed, targets.length, lang.name);
+          return langResult;
+        }
+      },
+    });
 
-  // Translate all languages with semaphore-limited concurrency
-  const promises = targets.map(async (lang) => {
-    const release = await sem.acquire();
-    const langStart = Date.now();
-    try {
-      const translateOptions: TranslateMarkdownOptions = {
-        model: options.model,
-        cache: false, // no file-based cache in MCP tool mode
-        terms: options.terms,
-        pins: options.pins,
-        onLostSpan: options.onLostSpan ?? "report",
-        onUntranslated: options.onUntranslated ?? "report",
-      };
-
-      const result = await translateMarkdown(markdown, sourceLang, lang.code, translateOptions);
-
-      const langResult: TranslateAllLanguageResult = {
-        lang: lang.code,
-        name: lang.name,
-        status: "ok",
-        fileSuffix: lang.file ?? lang.code,
-        markdown: result.markdown,
-        lostSpans: result.lostSpans,
-        untranslated: result.untranslated,
-        fallbacks: result.fallbacks,
-        durationMs: Date.now() - langStart,
-      };
-
-      results.push(langResult);
-      completed++;
-      options.onProgress?.(completed, targets.length, lang.name);
-      return langResult;
-    } catch (err) {
-      const langResult: TranslateAllLanguageResult = {
-        lang: lang.code,
-        name: lang.name,
-        status: "error",
-        fileSuffix: lang.file ?? lang.code,
-        error: err instanceof Error ? err.message : String(err),
-        ...(err instanceof LostSpanError ? { lostSpans: err.lostSpans } : {}),
-        ...(err instanceof UntranslatedError ? { untranslated: err.untranslated } : {}),
-        durationMs: Date.now() - langStart,
-      };
-
-      results.push(langResult);
-      completed++;
-      options.onProgress?.(completed, targets.length, lang.name);
-      return langResult;
-    } finally {
-      release();
+    for (const lang of targets) {
+      const okVal = summary.results.get(lang.code);
+      if (okVal) {
+        results.push(okVal);
+      } else {
+        results.push({
+          lang: lang.code,
+          name: lang.name,
+          status: "error",
+          fileSuffix: lang.file ?? lang.code,
+          error: summary.errors.get(lang.code) ?? "Colab shard worker did not produce a result",
+          durationMs: Date.now() - start,
+        });
+      }
     }
-  });
+  } else {
+    const sem = new Semaphore(concurrency);
 
-  await Promise.all(promises);
+    // Translate all languages with semaphore-limited concurrency
+    const promises = targets.map(async (lang) => {
+      const release = await sem.acquire();
+      const langStart = Date.now();
+      try {
+        const translateOptions: TranslateMarkdownOptions = {
+          model: options.model,
+          cache: false, // no file-based cache in MCP tool mode
+          terms: options.terms,
+          pins: options.pins,
+          onLostSpan: options.onLostSpan ?? "report",
+          onUntranslated: options.onUntranslated ?? "report",
+        };
+
+        const result = await translateMarkdown(markdown, sourceLang, lang.code, translateOptions);
+
+        const langResult: TranslateAllLanguageResult = {
+          lang: lang.code,
+          name: lang.name,
+          status: "ok",
+          fileSuffix: lang.file ?? lang.code,
+          markdown: result.markdown,
+          lostSpans: result.lostSpans,
+          untranslated: result.untranslated,
+          fallbacks: result.fallbacks,
+          durationMs: Date.now() - langStart,
+        };
+
+        results.push(langResult);
+        completed++;
+        options.onProgress?.(completed, targets.length, lang.name);
+        return langResult;
+      } catch (err) {
+        const langResult: TranslateAllLanguageResult = {
+          lang: lang.code,
+          name: lang.name,
+          status: "error",
+          fileSuffix: lang.file ?? lang.code,
+          error: err instanceof Error ? err.message : String(err),
+          ...(err instanceof LostSpanError ? { lostSpans: err.lostSpans } : {}),
+          ...(err instanceof UntranslatedError ? { untranslated: err.untranslated } : {}),
+          durationMs: Date.now() - langStart,
+        };
+
+        results.push(langResult);
+        completed++;
+        options.onProgress?.(completed, targets.length, lang.name);
+        return langResult;
+      } finally {
+        release();
+      }
+    });
+
+    await Promise.all(promises);
+  }
 
   // Sort results to match language order
   const langOrder = new Map(targets.map((l, i) => [l.code, i]));

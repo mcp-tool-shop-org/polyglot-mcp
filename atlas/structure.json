@@ -240,20 +240,24 @@
       "externals": 0,
       "files": [
         {
-          "hash": "0d22f53a3fe7e371424f3e945dc244aa45d8a7d1a51f33ddb82bd99cfddf0c67",
+          "hash": "4a88b566229a8ec570e98b1e17e0145954cde98a7635271a3c96bcf7f774d18b",
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "e48d02792b76e751c7a73ae488494e64e426791a0719d6b623a0e48460435a50",
+          "hash": "cda7ff1b98249277b52c8d9957158a64b9dd9fbd7121067de059243d2264f06e",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "8caf7234bc27751a1e7ef13c0520ecd94c741fb4287fc2c62622ad5d418cb0be",
+          "hash": "414c693fc2882159851c65f4b4e0c333a7da3f9a8f4c044d04140b06448aa2ba",
           "path": ".github/workflows/pages.yml"
         },
         {
-          "hash": "cc9fa0592c16e9095a570b815720f07b3d4893e8a450cdc6238ed22631c4f255",
+          "hash": "7d77f577ea70d58ed3d552889827a486c1a639e5b0d3b6f05b0ca00a90c39f9c",
           "path": ".github/workflows/publish.yml"
+        },
+        {
+          "hash": "456a4c7ad4cca65f29fa627928830ba1f7bd3602b4f8ba9a45c74323397c94fe",
+          "path": ".github/workflows/scorecard.yml"
         }
       ],
       "globs": [
@@ -341,8 +345,12 @@
           "path": ".polyglot-pins.json"
         },
         {
-          "hash": "9ab5e71f2a3baabc6b05271fc9c867701a25888362582dfa7a5c3d3be41fca20",
+          "hash": "3df267d3345988eddd357d7aee1f389426c5367f54fcaadbbf64f8df664fdb9c",
           "path": "CHANGELOG.md"
+        },
+        {
+          "hash": "3dbdd66f7233e7f364a1eabf6a8f20ec396170dda0ece4707fe710f1889668b3",
+          "path": "CONTRIBUTING.md"
         },
         {
           "hash": "367e5141e4f5884e5791c4021f33a9faa958840a5decf44e1b273a87aad1c459",
@@ -369,7 +377,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "317202efce114783d8da9c0fb769ac56000b379a9668bf12dea1dd6d69952f49",
+          "hash": "202a919e181bd37f874e196485ab726ca82eb677a07316df793eeac2330a1685",
           "path": "README.md"
         },
         {
@@ -385,7 +393,7 @@
           "path": "SCORECARD.md"
         },
         {
-          "hash": "d0ce83ba43f1a6d28b45c9b1a4d4567d4b9848e209bce219e034987f4c8adc8f",
+          "hash": "39f47950a1577a76d0caa9ce027d507af6fee7fd0dc2eebe2230445daf7d17a7",
           "path": "SECURITY.md"
         },
         {
@@ -401,11 +409,11 @@
           "path": "logo.png"
         },
         {
-          "hash": "953bcd0294b9049f7b8f856c3f7cc57b63f4654d79ed6f56006e79f23a8dbc81",
+          "hash": "9ab72cce44b4334a28ec781e621d78bcedbb2af9f35c987d324540c26d0b82ac",
           "path": "package-lock.json"
         },
         {
-          "hash": "032492b05c6625d10be787c3bf7a25d60dfb9dfba019afd6e5ea51a774f162a7",
+          "hash": "5d89034cfb210352d12902e46e0775520d0f6101778e3dfd1b7503bad9242f18",
           "path": "package.json"
         },
         {
@@ -568,7 +576,7 @@
           "path": "scripts/colab/launch_guards.py"
         },
         {
-          "hash": "2dfe72b5576de542f441194e04d74800815a2ba2ece85b0754cdc0db26711df8",
+          "hash": "8f9426f56fe14496001e066501a2816249d4613a2f4bb3bdf43106696a349358",
           "path": "scripts/colab/launch_translate.sh"
         },
         {
@@ -997,7 +1005,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "c74ca20f1a3680d9bea43fff9c8515a0cb37d8c9d99e78784d9ec64ba6d37a3c",
+          "hash": "c62ddacb56b3836da511130fe51d0a33cec8887c2da7762a5bcdc62cd67e8e97",
           "importNames": [
             {
               "form": "import",
@@ -1022,18 +1030,6 @@
               "purl": "pkg:npm/vitest",
               "specifier": "vitest",
               "typeOnly": false
-            },
-            {
-              "form": "import",
-              "line": 17,
-              "names": [
-                {
-                  "name": "default"
-                }
-              ],
-              "purl": "pkg:npm/typescript",
-              "specifier": "typescript",
-              "typeOnly": false
             }
           ],
           "importsFiles": [
@@ -1042,14 +1038,13 @@
           "packages": [
             {
               "manifest": "package.json",
-              "purl": "pkg:npm/typescript"
-            },
-            {
-              "manifest": "package.json",
               "purl": "pkg:npm/vitest"
             }
           ],
           "path": "src/cache.concurrency.test.ts",
+          "spawns": [
+            "src/cache.ts"
+          ],
           "testFramework": "vitest"
         },
         {
@@ -1176,7 +1171,7 @@
           "path": "src/cache.ts"
         },
         {
-          "hash": "d4fbe67816b9c956b28a96658e0727babe23b1d839130f9913145b924361945d",
+          "hash": "65a0d21669eebda5086142b593f72cda7b6ec7056a4a37207a375277363f81e8",
           "importNames": [
             {
               "form": "import",
@@ -1284,7 +1279,253 @@
           ]
         },
         {
-          "hash": "15ed6468686adefe8825bba6a972212c2130df4b1ccf85407b4264fca01d0328",
+          "hash": "9d70e2d9b91b85a4ac53f5b53de77b2fb5a2565d992f4f308d34b1738783c21f",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "afterEach"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "ColabExecResult",
+                  "type": true
+                },
+                {
+                  "name": "ColabExecutor",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/%40mcptoolshop/colab-compute",
+              "specifier": "@mcptoolshop/colab-compute",
+              "typeOnly": true
+            }
+          ],
+          "importsFiles": [
+            "src/colab.ts",
+            "src/errors.ts",
+            "src/translate.ts",
+            "src/translateAll.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/%40mcptoolshop/colab-compute"
+            },
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "src/colab.test.ts",
+          "testFramework": "vitest"
+        },
+        {
+          "entry": "runShardedColabLanguages",
+          "entryRule": 4,
+          "exports": [
+            "getSharedColabClient",
+            "isColabProviderEnabled",
+            "loadPolyglotColabConfig",
+            "runShardedColabLanguages",
+            "shutdownSharedColabClient"
+          ],
+          "failurePaths": [
+            {
+              "in": "parseBoolEnv",
+              "kind": "throw",
+              "line": 94
+            },
+            {
+              "in": "parseOptionalNumberEnv",
+              "kind": "throw",
+              "line": 110
+            },
+            {
+              "in": "loadPolyglotColabConfig",
+              "kind": "throw",
+              "line": 134
+            },
+            {
+              "in": "loadPolyglotColabConfig",
+              "kind": "throw",
+              "line": 150
+            },
+            {
+              "in": "loadPolyglotColabConfig",
+              "kind": "throw",
+              "line": 162
+            },
+            {
+              "in": "loadPolyglotColabConfig",
+              "kind": "throw",
+              "line": 172
+            },
+            {
+              "in": "withContextGuard",
+              "kind": "throw",
+              "line": 280
+            },
+            {
+              "in": "ensureModel",
+              "kind": "catch",
+              "line": 343
+            },
+            {
+              "in": "ensureModel",
+              "kind": "throw",
+              "line": 345
+            },
+            {
+              "in": "generate",
+              "kind": "catch",
+              "line": 370
+            },
+            {
+              "in": "generate",
+              "kind": "throw",
+              "line": 371
+            },
+            {
+              "in": "listModels",
+              "kind": "catch",
+              "line": 394
+            }
+          ],
+          "hash": "52c620813d92c9424b32976fc512e1d347efc7831d1034c5659a8d9ca1219f5e",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 16,
+              "names": [
+                {
+                  "name": "COLAB_CARDS"
+                },
+                {
+                  "name": "ColabComputeError"
+                },
+                {
+                  "name": "ColabOllamaClient"
+                },
+                {
+                  "name": "ColabSessionManager"
+                },
+                {
+                  "name": "ColabShardPool"
+                },
+                {
+                  "name": "DEFAULT_CARD"
+                },
+                {
+                  "name": "isValidCard"
+                },
+                {
+                  "name": "parseCardChain"
+                },
+                {
+                  "name": "scrubColabSecrets"
+                },
+                {
+                  "name": "CardShape",
+                  "type": true
+                },
+                {
+                  "name": "ColabCard",
+                  "type": true
+                },
+                {
+                  "name": "ColabExecutor",
+                  "type": true
+                },
+                {
+                  "name": "ColabProbeResult",
+                  "type": true
+                },
+                {
+                  "name": "ShardItem",
+                  "type": true
+                },
+                {
+                  "name": "ShardWorkerContext",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/%40mcptoolshop/colab-compute",
+              "specifier": "@mcptoolshop/colab-compute",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/errors.ts",
+            "src/numCtx.ts",
+            "src/ollama.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/%40mcptoolshop/colab-compute"
+            }
+          ],
+          "path": "src/colab.ts",
+          "sequences": [
+            {
+              "calls": [
+                {
+                  "line": 275,
+                  "name": "resolveNumCtx",
+                  "target": {
+                    "file": "src/numCtx.ts"
+                  }
+                },
+                {
+                  "line": 276,
+                  "name": "estimateTokens",
+                  "target": {
+                    "file": "src/numCtx.ts"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "withContextGuard"
+            },
+            {
+              "calls": [
+                {
+                  "line": 492,
+                  "name": "runForWorker",
+                  "target": null
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "runShardedColabLanguages"
+            }
+          ]
+        },
+        {
+          "hash": "96b5ce097a030a8126f0acea81da5551c858e1ede6774d7374b762193a8584cc",
           "importNames": [
             {
               "form": "import",
@@ -1437,6 +1678,69 @@
           "path": "src/fixtures/issue-50/slips.json"
         },
         {
+          "hash": "a7694106f6668a9232c9d9e67d12cf0b189ce8c2ff2d5c41cc32bf5810c09dbe",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 6,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/fast-check",
+              "specifier": "fast-check",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 7,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "it"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/cache.ts",
+            "src/codeSpans.ts",
+            "src/errors.ts",
+            "src/glossary.ts",
+            "src/languages.ts",
+            "src/numCtx.ts",
+            "src/pins.ts",
+            "src/polish.ts",
+            "src/protectedTerms.ts",
+            "src/survival.ts",
+            "src/translate.ts",
+            "src/translateAll.ts",
+            "src/translateMarkdown.ts",
+            "src/validate.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/fast-check"
+            },
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "src/fuzz.test.ts",
+          "testFramework": "vitest"
+        },
+        {
           "hash": "9ab8a8fef80bdbb4582ab9d18ec35202ede8f01ef6f386f9080392680a1864a4",
           "importNames": [
             {
@@ -1478,7 +1782,7 @@
           "path": "src/glossary.ts"
         },
         {
-          "hash": "c23e53b4b551d964d414521fe0bcd86587bf2f16331c24d731bbecc36681a1e5",
+          "hash": "3e4c62f7c0d532cf465afab1ee0dd465a44927e4066d6012132633458a716cfe",
           "importNames": [
             {
               "form": "import",
@@ -1503,6 +1807,43 @@
               "purl": "pkg:npm/vitest",
               "specifier": "vitest",
               "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 51,
+              "names": [
+                {
+                  "name": "Client"
+                }
+              ],
+              "purl": "pkg:npm/%40modelcontextprotocol/sdk",
+              "specifier": "@modelcontextprotocol/sdk/client/index.js",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 52,
+              "names": [
+                {
+                  "name": "InMemoryTransport"
+                }
+              ],
+              "purl": "pkg:npm/%40modelcontextprotocol/sdk",
+              "specifier": "@modelcontextprotocol/sdk/inMemory.js",
+              "typeOnly": false
+            },
+            {
+              "form": "type-import",
+              "line": 221,
+              "names": [
+                {
+                  "name": "*",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/%40modelcontextprotocol/sdk",
+              "specifier": "@modelcontextprotocol/sdk/server/mcp.js",
+              "typeOnly": true
             }
           ],
           "importOrder": [
@@ -1524,6 +1865,10 @@
           "packages": [
             {
               "manifest": "package.json",
+              "purl": "pkg:npm/%40modelcontextprotocol/sdk"
+            },
+            {
+              "manifest": "package.json",
               "purl": "pkg:npm/vitest"
             }
           ],
@@ -1536,22 +1881,22 @@
           "failurePaths": [
             {
               "kind": "catch",
-              "line": 146
+              "line": 159
             },
             {
               "kind": "catch",
-              "line": 229
+              "line": 258
             },
             {
               "kind": "catch",
-              "line": 321
+              "line": 358
             },
             {
               "kind": "catch",
-              "line": 424
+              "line": 470
             }
           ],
-          "hash": "ddcb9dd40bb4356b143d1d4759da14174dcb8ba3d145bcfdaf2d597fa8545e6a",
+          "hash": "9a08cf8b811d652c2fc5ee28d36a6f6d24989c6f64adbb9a37b04acc27d3e66d",
           "importNames": [
             {
               "form": "import",
@@ -1610,11 +1955,13 @@
             "src/translateReadme.ts",
             "src/languages.ts",
             "src/ollama.ts",
+            "src/colab.ts",
             "src/version.ts",
             "src/errors.ts",
             "src/survival.ts"
           ],
           "importsFiles": [
+            "src/colab.ts",
             "src/errors.ts",
             "src/languages.ts",
             "src/ollama.ts",
@@ -1640,7 +1987,7 @@
             {
               "calls": [
                 {
-                  "line": 46,
+                  "line": 51,
                   "name": "untranslatedBlockText",
                   "target": {
                     "file": "src/survival.ts"
@@ -1655,7 +2002,7 @@
             {
               "calls": [
                 {
-                  "line": 53,
+                  "line": 58,
                   "name": "formatLostSpans",
                   "target": {
                     "file": "src/survival.ts"
@@ -2285,7 +2632,7 @@
                 {
                   "inner": [
                     {
-                      "line": 511,
+                      "line": 553,
                       "name": "safeDecodeSlug",
                       "target": {
                         "file": "src/survival.ts"
@@ -2688,7 +3035,7 @@
           "sequences": []
         },
         {
-          "hash": "f62fc4dc58649de05d80ef589b03e7a471732b70700412a30566e271ddf3959f",
+          "hash": "064824fec5954dabaf393483c1818667512e575ac23b5f268cd4ccc6d87b7425",
           "importNames": [
             {
               "form": "import",
@@ -2891,7 +3238,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "fefbb02e43c73fc53074df5f323093938187e6b65da148d8264dcc8444c23b6e",
+          "hash": "52030329623f932c4c63f48c1cdb62ab1efbe49193c83ae65d89f82c64e9eded",
           "importNames": [
             {
               "form": "import",
@@ -3509,39 +3856,45 @@
           ],
           "failurePaths": [
             {
-              "in": "resolveSetup",
+              "in": "chunkText",
               "kind": "throw",
-              "line": 179
+              "line": 145
             },
             {
               "in": "resolveSetup",
               "kind": "throw",
-              "line": 189
+              "line": 190
             },
             {
               "in": "resolveSetup",
               "kind": "throw",
-              "line": 198
+              "line": 200
             },
             {
               "in": "resolveSetup",
               "kind": "throw",
-              "line": 210
+              "line": 209
             },
             {
               "in": "resolveSetup",
               "kind": "throw",
-              "line": 219
+              "line": 223
+            },
+            {
+              "in": "resolveSetup",
+              "kind": "throw",
+              "line": 232
             },
             {
               "in": "translate",
               "kind": "catch",
-              "line": 286
+              "line": 299
             }
           ],
-          "hash": "cf128b84c9865272df89d6ad0506e79326f7b90d6cb6d36b334b79465b6b44a2",
+          "hash": "787c1cea4f127f95381b63a2344243e90cf4b96e7e1b8a072675d0492cae088c",
           "importsFiles": [
             "src/codeSpans.ts",
+            "src/colab.ts",
             "src/errors.ts",
             "src/glossary.ts",
             "src/languages.ts",
@@ -3555,7 +3908,7 @@
             {
               "calls": [
                 {
-                  "line": 116,
+                  "line": 123,
                   "name": "buildSinglePrompt",
                   "target": {
                     "file": "src/numCtx.ts"
@@ -3570,7 +3923,7 @@
             {
               "calls": [
                 {
-                  "line": 126,
+                  "line": 133,
                   "name": "containsCodePlaceholder",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -3585,30 +3938,38 @@
             {
               "calls": [
                 {
-                  "line": 177,
+                  "line": 188,
                   "name": "resolveLanguage",
                   "target": {
                     "file": "src/languages.ts"
                   }
                 },
                 {
-                  "line": 209,
+                  "line": 217,
+                  "name": "loadPolyglotColabConfig",
+                  "target": {
+                    "file": "src/colab.ts"
+                  }
+                },
+                {
+                  "line": 220,
+                  "name": "getSharedColabClient",
+                  "target": {
+                    "file": "src/colab.ts"
+                  }
+                },
+                {
+                  "line": 222,
                   "name": "ensureRunning",
-                  "receiver": "OllamaClient",
-                  "target": {
-                    "file": "src/ollama.ts"
-                  }
+                  "target": null
                 },
                 {
-                  "line": 218,
+                  "line": 231,
                   "name": "ensureModel",
-                  "receiver": "OllamaClient",
-                  "target": {
-                    "file": "src/ollama.ts"
-                  }
+                  "target": null
                 },
                 {
-                  "line": 227,
+                  "line": 240,
                   "name": "resolveGlossaryEntries",
                   "target": {
                     "file": "src/numCtx.ts"
@@ -3623,7 +3984,7 @@
             {
               "calls": [
                 {
-                  "line": 177,
+                  "line": 188,
                   "name": "resolveLanguage",
                   "target": {
                     "file": "src/languages.ts"
@@ -3631,25 +3992,35 @@
                   "via": "resolveSetup"
                 },
                 {
-                  "line": 209,
+                  "line": 217,
+                  "name": "loadPolyglotColabConfig",
+                  "target": {
+                    "file": "src/colab.ts"
+                  },
+                  "via": "resolveSetup"
+                },
+                {
+                  "line": 220,
+                  "name": "getSharedColabClient",
+                  "target": {
+                    "file": "src/colab.ts"
+                  },
+                  "via": "resolveSetup"
+                },
+                {
+                  "line": 222,
                   "name": "ensureRunning",
-                  "receiver": "OllamaClient",
-                  "target": {
-                    "file": "src/ollama.ts"
-                  },
+                  "target": null,
                   "via": "resolveSetup"
                 },
                 {
-                  "line": 218,
+                  "line": 231,
                   "name": "ensureModel",
-                  "receiver": "OllamaClient",
-                  "target": {
-                    "file": "src/ollama.ts"
-                  },
+                  "target": null,
                   "via": "resolveSetup"
                 },
                 {
-                  "line": 227,
+                  "line": 240,
                   "name": "resolveGlossaryEntries",
                   "target": {
                     "file": "src/numCtx.ts"
@@ -3657,7 +4028,7 @@
                   "via": "resolveSetup"
                 },
                 {
-                  "line": 252,
+                  "line": 265,
                   "name": "buildGlossaryHint",
                   "target": {
                     "file": "src/glossary.ts"
@@ -3673,7 +4044,7 @@
                       }
                     }
                   ],
-                  "line": 116,
+                  "line": 123,
                   "name": "buildSinglePrompt",
                   "target": {
                     "file": "src/numCtx.ts"
@@ -3681,28 +4052,28 @@
                   "via": "buildPrompt"
                 },
                 {
-                  "line": 255,
+                  "line": 268,
                   "name": "resolveNumCtx",
                   "target": {
                     "file": "src/numCtx.ts"
                   }
                 },
                 {
-                  "line": 259,
+                  "line": 272,
                   "name": "numPredictFor",
                   "target": {
                     "file": "src/numCtx.ts"
                   }
                 },
                 {
-                  "line": 278,
+                  "line": 291,
                   "name": "polish",
                   "target": {
                     "file": "src/polish.ts"
                   }
                 },
                 {
-                  "line": 284,
+                  "line": 297,
                   "name": "validateTranslation",
                   "target": {
                     "file": "src/validate.ts"
@@ -3717,7 +4088,7 @@
             {
               "calls": [
                 {
-                  "line": 177,
+                  "line": 188,
                   "name": "resolveLanguage",
                   "target": {
                     "file": "src/languages.ts"
@@ -3725,25 +4096,35 @@
                   "via": "resolveSetup"
                 },
                 {
-                  "line": 209,
+                  "line": 217,
+                  "name": "loadPolyglotColabConfig",
+                  "target": {
+                    "file": "src/colab.ts"
+                  },
+                  "via": "resolveSetup"
+                },
+                {
+                  "line": 220,
+                  "name": "getSharedColabClient",
+                  "target": {
+                    "file": "src/colab.ts"
+                  },
+                  "via": "resolveSetup"
+                },
+                {
+                  "line": 222,
                   "name": "ensureRunning",
-                  "receiver": "OllamaClient",
-                  "target": {
-                    "file": "src/ollama.ts"
-                  },
+                  "target": null,
                   "via": "resolveSetup"
                 },
                 {
-                  "line": 218,
+                  "line": 231,
                   "name": "ensureModel",
-                  "receiver": "OllamaClient",
-                  "target": {
-                    "file": "src/ollama.ts"
-                  },
+                  "target": null,
                   "via": "resolveSetup"
                 },
                 {
-                  "line": 227,
+                  "line": 240,
                   "name": "resolveGlossaryEntries",
                   "target": {
                     "file": "src/numCtx.ts"
@@ -3751,21 +4132,21 @@
                   "via": "resolveSetup"
                 },
                 {
-                  "line": 346,
+                  "line": 359,
                   "name": "resolveNumCtx",
                   "target": {
                     "file": "src/numCtx.ts"
                   }
                 },
                 {
-                  "line": 350,
+                  "line": 363,
                   "name": "buildGlossaryHint",
                   "target": {
                     "file": "src/glossary.ts"
                   }
                 },
                 {
-                  "line": 116,
+                  "line": 123,
                   "name": "buildSinglePrompt",
                   "target": {
                     "file": "src/numCtx.ts"
@@ -3773,28 +4154,28 @@
                   "via": "buildPrompt"
                 },
                 {
-                  "line": 355,
+                  "line": 368,
                   "name": "numPredictFor",
                   "target": {
                     "file": "src/numCtx.ts"
                   }
                 },
                 {
-                  "line": 362,
+                  "line": 375,
                   "name": "polish",
                   "target": {
                     "file": "src/polish.ts"
                   }
                 },
                 {
-                  "line": 368,
+                  "line": 381,
                   "name": "buildGlossaryHint",
                   "target": {
                     "file": "src/glossary.ts"
                   }
                 },
                 {
-                  "line": 126,
+                  "line": 133,
                   "name": "containsCodePlaceholder",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -3802,42 +4183,42 @@
                   "via": "buildBatchPrompt"
                 },
                 {
-                  "line": 373,
+                  "line": 386,
                   "name": "numPredictFor",
                   "target": {
                     "file": "src/numCtx.ts"
                   }
                 },
                 {
-                  "line": 384,
+                  "line": 397,
                   "name": "polish",
                   "target": {
                     "file": "src/polish.ts"
                   }
                 },
                 {
-                  "line": 391,
+                  "line": 404,
                   "name": "buildGlossaryHint",
                   "target": {
                     "file": "src/glossary.ts"
                   }
                 },
                 {
-                  "line": 396,
+                  "line": 409,
                   "name": "numPredictFor",
                   "target": {
                     "file": "src/numCtx.ts"
                   }
                 },
                 {
-                  "line": 401,
+                  "line": 414,
                   "name": "polish",
                   "target": {
                     "file": "src/polish.ts"
                   }
                 },
                 {
-                  "line": 409,
+                  "line": 422,
                   "name": "onItemsDone",
                   "target": null
                 }
@@ -3927,28 +4308,62 @@
             {
               "in": "doesReceiptMatchDisk",
               "kind": "catch",
-              "line": 301
+              "line": 311
+            },
+            {
+              "in": "runForWorker",
+              "kind": "catch",
+              "line": 809
             },
             {
               "in": "translateAll",
               "kind": "catch",
-              "line": 797
+              "line": 877
             }
           ],
-          "hash": "eb2ba86468cf5b937115e777a4e01b4ccd1095e18c0766147902bbacd2982a5e",
+          "hash": "4e3e93304659cd3efd4e010773760efcb4f59fba6559cd4a2358f19e3c101845",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 19,
+              "names": [
+                {
+                  "name": "ColabExecutor",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/%40mcptoolshop/colab-compute",
+              "specifier": "@mcptoolshop/colab-compute",
+              "typeOnly": true
+            }
+          ],
           "importsFiles": [
+            "src/colab.ts",
             "src/pins.ts",
             "src/protectedTerms.ts",
             "src/semaphore.ts",
             "src/survival.ts",
             "src/translateMarkdown.ts"
           ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/%40mcptoolshop/colab-compute"
+            }
+          ],
           "path": "src/translateAll.ts",
           "sequences": [
             {
               "calls": [
                 {
-                  "line": 767,
+                  "line": 773,
+                  "name": "loadPolyglotColabConfig",
+                  "target": {
+                    "file": "src/colab.ts"
+                  }
+                },
+                {
+                  "line": 847,
                   "name": "acquire",
                   "receiver": "Semaphore",
                   "target": {
@@ -3958,70 +4373,70 @@
                 {
                   "inner": [
                     {
-                      "line": 1220,
+                      "line": 1262,
                       "name": "resolveLanguage",
                       "target": {
                         "file": "src/languages.ts"
                       }
                     },
                     {
-                      "line": 1250,
+                      "line": 1292,
                       "name": "loadProtectedTerms",
                       "target": {
                         "file": "src/protectedTerms.ts"
                       }
                     },
                     {
-                      "line": 1251,
+                      "line": 1293,
                       "name": "loadPins",
                       "target": {
                         "file": "src/pins.ts"
                       }
                     },
                     {
-                      "line": 1251,
+                      "line": 1293,
                       "name": "createPins",
                       "target": {
                         "file": "src/pins.ts"
                       }
                     },
                     {
-                      "line": 1256,
+                      "line": 1298,
                       "name": "loadCache",
                       "target": {
                         "file": "src/cache.ts"
                       }
                     },
                     {
-                      "line": 1260,
+                      "line": 1302,
                       "name": "clearCache",
                       "target": {
                         "file": "src/cache.ts"
                       }
                     },
                     {
-                      "line": 1261,
+                      "line": 1303,
                       "name": "saveCache",
                       "target": {
                         "file": "src/cache.ts"
                       }
                     },
                     {
-                      "line": 1263,
+                      "line": 1305,
                       "name": "pruneCache",
                       "target": {
                         "file": "src/cache.ts"
                       }
                     },
                     {
-                      "line": 1266,
+                      "line": 1308,
                       "name": "createCache",
                       "target": {
                         "file": "src/cache.ts"
                       }
                     },
                     {
-                      "line": 1314,
+                      "line": 1356,
                       "name": "getPin",
                       "target": {
                         "file": "src/pins.ts"
@@ -4029,7 +4444,7 @@
                       "via": "enqueue"
                     },
                     {
-                      "line": 1320,
+                      "line": 1362,
                       "name": "maskCodeSpans",
                       "target": {
                         "file": "src/codeSpans.ts"
@@ -4037,7 +4452,7 @@
                       "via": "enqueue"
                     },
                     {
-                      "line": 1320,
+                      "line": 1362,
                       "name": "DEFAULT_PROTECTED_TERMS",
                       "passed": true,
                       "target": {
@@ -4047,14 +4462,14 @@
                     }
                   ],
                   "innerTruncated": true,
-                  "line": 779,
+                  "line": 859,
                   "name": "translateMarkdown",
                   "target": {
                     "file": "src/translateMarkdown.ts"
                   }
                 },
                 {
-                  "line": 795,
+                  "line": 875,
                   "name": "onProgress",
                   "target": null
                 }
@@ -4160,7 +4575,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "8a77f2357c99bb27abbd2c97f27fd6386c4b5deea1a6fa556721908203349593",
+          "hash": "366acc03ed00b5241755730af3e5735a3cba65a3bf80f735826f9e488a67cea5",
           "importNames": [
             {
               "form": "import",
@@ -4462,7 +4877,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "785a1dab9fbd17aab4f8a93df2e47b0bd0f10ac075ef57662e6b8caebe54eee5",
+          "hash": "e4fe2a847588dd2cac91c9fed7a97f90f0cf63f237331c4bf576ef00d09e2e4a",
           "importNames": [
             {
               "form": "import",
@@ -4513,6 +4928,7 @@
             "rewriteAnchors",
             "segmentMarkdown",
             "splitSpanBounded",
+            "splitTableCells",
             "translateMarkdown",
             "unusableReason"
           ],
@@ -4520,20 +4936,20 @@
             {
               "in": "translateMarkdown",
               "kind": "throw",
-              "line": 1222
+              "line": 1264
             },
             {
               "in": "translateMarkdown",
               "kind": "throw",
-              "line": 1232
+              "line": 1274
             },
             {
               "in": "translateMarkdown",
               "kind": "catch",
-              "line": 1793
+              "line": 1837
             }
           ],
-          "hash": "c8a03ce3fcbe0c3ef3cd0528cdca5e138e052a95380a7a8b1ac8b3b6e4fe22d0",
+          "hash": "26371cac6335e4098e52d14145402927706b8b0a51f73578f00c3411e90ce879",
           "importNames": [
             {
               "form": "import",
@@ -4571,21 +4987,21 @@
             {
               "calls": [
                 {
-                  "line": 460,
+                  "line": 502,
                   "name": "stripHeadingMarkup",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 460,
+                  "line": 502,
                   "name": "safeDecodeSlug",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 462,
+                  "line": 504,
                   "name": "stripHeadingMarkup",
                   "target": {
                     "file": "src/survival.ts"
@@ -4600,7 +5016,7 @@
             {
               "calls": [
                 {
-                  "line": 511,
+                  "line": 553,
                   "name": "safeDecodeSlug",
                   "target": {
                     "file": "src/survival.ts"
@@ -4615,7 +5031,7 @@
             {
               "calls": [
                 {
-                  "line": 511,
+                  "line": 553,
                   "name": "safeDecodeSlug",
                   "target": {
                     "file": "src/survival.ts"
@@ -4631,28 +5047,28 @@
             {
               "calls": [
                 {
-                  "line": 607,
+                  "line": 649,
                   "name": "extractRefDefinitions",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 614,
+                  "line": 656,
                   "name": "checkSegment",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 625,
+                  "line": 667,
                   "name": "expectedSpans",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 625,
+                  "line": 667,
                   "name": "DEFAULT_PROTECTED_TERMS",
                   "passed": true,
                   "target": {
@@ -4660,35 +5076,35 @@
                   }
                 },
                 {
-                  "line": 636,
+                  "line": 678,
                   "name": "checkLinks",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 642,
+                  "line": 684,
                   "name": "checkPlaceholders",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 648,
+                  "line": 690,
                   "name": "checkCodeStructure",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 649,
+                  "line": 691,
                   "name": "anchorsEnabled",
                   "target": {
                     "file": "src/protectedTerms.ts"
                   }
                 },
                 {
-                  "line": 649,
+                  "line": 691,
                   "name": "DEFAULT_PROTECTED_TERMS",
                   "passed": true,
                   "target": {
@@ -4696,14 +5112,14 @@
                   }
                 },
                 {
-                  "line": 650,
+                  "line": 692,
                   "name": "extractLinks",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 663,
+                  "line": 705,
                   "name": "checkAnchors",
                   "target": {
                     "file": "src/survival.ts"
@@ -4718,7 +5134,7 @@
             {
               "calls": [
                 {
-                  "line": 707,
+                  "line": 749,
                   "name": "PLACEHOLDER_PATTERN",
                   "passed": true,
                   "target": {
@@ -4734,7 +5150,7 @@
             {
               "calls": [
                 {
-                  "line": 815,
+                  "line": 857,
                   "name": "PLACEHOLDER_PATTERN",
                   "passed": true,
                   "target": {
@@ -4750,7 +5166,7 @@
             {
               "calls": [
                 {
-                  "line": 1052,
+                  "line": 1094,
                   "name": "PLACEHOLDER_PATTERN",
                   "passed": true,
                   "target": {
@@ -4758,7 +5174,7 @@
                   }
                 },
                 {
-                  "line": 1056,
+                  "line": 1098,
                   "name": "translateBatch",
                   "target": {
                     "file": "src/translate.ts"
@@ -4766,7 +5182,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1190,
+                  "line": 1232,
                   "name": "extractCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4775,7 +5191,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1191,
+                  "line": 1233,
                   "name": "strayBacktickCount",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4784,7 +5200,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1191,
+                  "line": 1233,
                   "name": "codeSpansMatch",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4793,7 +5209,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1194,
+                  "line": 1236,
                   "name": "survivingProse",
                   "target": {
                     "file": "src/survival.ts"
@@ -4801,7 +5217,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1196,
+                  "line": 1238,
                   "name": "restoreCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4809,7 +5225,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1199,
+                  "line": 1241,
                   "name": "extractCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4817,7 +5233,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1200,
+                  "line": 1242,
                   "name": "strayBacktickCount",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4825,7 +5241,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1200,
+                  "line": 1242,
                   "name": "codeSpansMatch",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4833,7 +5249,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1203,
+                  "line": 1245,
                   "name": "survivingProse",
                   "target": {
                     "file": "src/survival.ts"
@@ -4842,7 +5258,7 @@
                 },
                 {
                   "branch": "reason !== undefined",
-                  "line": 1065,
+                  "line": 1107,
                   "name": "diffCandidateSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4850,14 +5266,14 @@
                 },
                 {
                   "branch": "reason !== undefined",
-                  "line": 1066,
+                  "line": 1108,
                   "name": "segmentLabel",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 1071,
+                  "line": 1113,
                   "name": "PLACEHOLDER_PATTERN",
                   "passed": true,
                   "target": {
@@ -4873,7 +5289,7 @@
             {
               "calls": [
                 {
-                  "line": 707,
+                  "line": 749,
                   "name": "PLACEHOLDER_PATTERN",
                   "passed": true,
                   "target": {
@@ -4883,7 +5299,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1190,
+                  "line": 1232,
                   "name": "extractCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4892,7 +5308,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1191,
+                  "line": 1233,
                   "name": "strayBacktickCount",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4901,7 +5317,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1191,
+                  "line": 1233,
                   "name": "codeSpansMatch",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4910,7 +5326,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1194,
+                  "line": 1236,
                   "name": "survivingProse",
                   "target": {
                     "file": "src/survival.ts"
@@ -4918,7 +5334,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1196,
+                  "line": 1238,
                   "name": "restoreCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4926,7 +5342,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1199,
+                  "line": 1241,
                   "name": "extractCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4934,7 +5350,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1200,
+                  "line": 1242,
                   "name": "strayBacktickCount",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4942,7 +5358,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1200,
+                  "line": 1242,
                   "name": "codeSpansMatch",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -4950,7 +5366,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1203,
+                  "line": 1245,
                   "name": "survivingProse",
                   "target": {
                     "file": "src/survival.ts"
@@ -4958,14 +5374,14 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1091,
+                  "line": 1133,
                   "name": "diffCandidateSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
                   }
                 },
                 {
-                  "line": 1092,
+                  "line": 1134,
                   "name": "segmentLabel",
                   "target": {
                     "file": "src/survival.ts"
@@ -4980,7 +5396,7 @@
             {
               "calls": [
                 {
-                  "line": 815,
+                  "line": 857,
                   "name": "PLACEHOLDER_PATTERN",
                   "passed": true,
                   "target": {
@@ -4989,7 +5405,7 @@
                   "via": "splitSpanBounded"
                 },
                 {
-                  "line": 1056,
+                  "line": 1098,
                   "name": "translateBatch",
                   "target": {
                     "file": "src/translate.ts"
@@ -4998,7 +5414,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1190,
+                  "line": 1232,
                   "name": "extractCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5007,7 +5423,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1191,
+                  "line": 1233,
                   "name": "strayBacktickCount",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5016,7 +5432,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1191,
+                  "line": 1233,
                   "name": "codeSpansMatch",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5025,7 +5441,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1194,
+                  "line": 1236,
                   "name": "survivingProse",
                   "target": {
                     "file": "src/survival.ts"
@@ -5033,7 +5449,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1196,
+                  "line": 1238,
                   "name": "restoreCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5041,7 +5457,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1199,
+                  "line": 1241,
                   "name": "extractCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5049,7 +5465,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1200,
+                  "line": 1242,
                   "name": "strayBacktickCount",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5057,7 +5473,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1200,
+                  "line": 1242,
                   "name": "codeSpansMatch",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5065,7 +5481,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1203,
+                  "line": 1245,
                   "name": "survivingProse",
                   "target": {
                     "file": "src/survival.ts"
@@ -5074,7 +5490,7 @@
                 },
                 {
                   "branch": "reason !== undefined",
-                  "line": 1065,
+                  "line": 1107,
                   "name": "diffCandidateSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5083,7 +5499,7 @@
                 },
                 {
                   "branch": "reason !== undefined",
-                  "line": 1066,
+                  "line": 1108,
                   "name": "segmentLabel",
                   "target": {
                     "file": "src/survival.ts"
@@ -5091,7 +5507,7 @@
                   "via": "translatePiece"
                 },
                 {
-                  "line": 1071,
+                  "line": 1113,
                   "name": "PLACEHOLDER_PATTERN",
                   "passed": true,
                   "target": {
@@ -5100,7 +5516,7 @@
                   "via": "translatePiece"
                 },
                 {
-                  "line": 1091,
+                  "line": 1133,
                   "name": "diffCandidateSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5108,7 +5524,7 @@
                   "via": "isPieceUsableInGlobal"
                 },
                 {
-                  "line": 1092,
+                  "line": 1134,
                   "name": "segmentLabel",
                   "target": {
                     "file": "src/survival.ts"
@@ -5124,42 +5540,42 @@
             {
               "calls": [
                 {
-                  "line": 1155,
+                  "line": 1197,
                   "name": "resolveLanguage",
                   "target": {
                     "file": "src/languages.ts"
                   }
                 },
                 {
-                  "line": 1158,
+                  "line": 1200,
                   "name": "resolveNumCtx",
                   "target": {
                     "file": "src/numCtx.ts"
                   }
                 },
                 {
-                  "line": 1159,
+                  "line": 1201,
                   "name": "estimateTokens",
                   "target": {
                     "file": "src/numCtx.ts"
                   }
                 },
                 {
-                  "line": 1161,
+                  "line": 1203,
                   "name": "buildSingleItemPrompt",
                   "target": {
                     "file": "src/numCtx.ts"
                   }
                 },
                 {
-                  "line": 1161,
+                  "line": 1203,
                   "name": "estimateTokens",
                   "target": {
                     "file": "src/numCtx.ts"
                   }
                 },
                 {
-                  "line": 1162,
+                  "line": 1204,
                   "name": "MIN_NUM_PREDICT",
                   "passed": true,
                   "target": {
@@ -5176,7 +5592,7 @@
               "calls": [
                 {
                   "branch": "spans.length === 0",
-                  "line": 1190,
+                  "line": 1232,
                   "name": "extractCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5184,7 +5600,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1191,
+                  "line": 1233,
                   "name": "strayBacktickCount",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5192,7 +5608,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1191,
+                  "line": 1233,
                   "name": "codeSpansMatch",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5200,42 +5616,42 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1194,
+                  "line": 1236,
                   "name": "survivingProse",
                   "target": {
                     "file": "src/survival.ts"
                   }
                 },
                 {
-                  "line": 1196,
+                  "line": 1238,
                   "name": "restoreCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
                   }
                 },
                 {
-                  "line": 1199,
+                  "line": 1241,
                   "name": "extractCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
                   }
                 },
                 {
-                  "line": 1200,
+                  "line": 1242,
                   "name": "strayBacktickCount",
                   "target": {
                     "file": "src/codeSpans.ts"
                   }
                 },
                 {
-                  "line": 1200,
+                  "line": 1242,
                   "name": "codeSpansMatch",
                   "target": {
                     "file": "src/codeSpans.ts"
                   }
                 },
                 {
-                  "line": 1203,
+                  "line": 1245,
                   "name": "survivingProse",
                   "target": {
                     "file": "src/survival.ts"
@@ -5250,63 +5666,63 @@
             {
               "calls": [
                 {
-                  "line": 1220,
+                  "line": 1262,
                   "name": "resolveLanguage",
                   "target": {
                     "file": "src/languages.ts"
                   }
                 },
                 {
-                  "line": 1250,
+                  "line": 1292,
                   "name": "loadProtectedTerms",
                   "target": {
                     "file": "src/protectedTerms.ts"
                   }
                 },
                 {
-                  "line": 1251,
+                  "line": 1293,
                   "name": "loadPins",
                   "target": {
                     "file": "src/pins.ts"
                   }
                 },
                 {
-                  "line": 1251,
+                  "line": 1293,
                   "name": "createPins",
                   "target": {
                     "file": "src/pins.ts"
                   }
                 },
                 {
-                  "line": 1256,
+                  "line": 1298,
                   "name": "loadCache",
                   "target": {
                     "file": "src/cache.ts"
                   }
                 },
                 {
-                  "line": 1260,
+                  "line": 1302,
                   "name": "clearCache",
                   "target": {
                     "file": "src/cache.ts"
                   }
                 },
                 {
-                  "line": 1261,
+                  "line": 1303,
                   "name": "saveCache",
                   "target": {
                     "file": "src/cache.ts"
                   }
                 },
                 {
-                  "line": 1263,
+                  "line": 1305,
                   "name": "pruneCache",
                   "target": {
                     "file": "src/cache.ts"
                   }
                 },
                 {
-                  "line": 1266,
+                  "line": 1308,
                   "name": "createCache",
                   "target": {
                     "file": "src/cache.ts"
@@ -5323,7 +5739,7 @@
                       "via": "pinKey"
                     }
                   ],
-                  "line": 1314,
+                  "line": 1356,
                   "name": "getPin",
                   "target": {
                     "file": "src/pins.ts"
@@ -5347,7 +5763,7 @@
                       }
                     }
                   ],
-                  "line": 1320,
+                  "line": 1362,
                   "name": "maskCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5355,7 +5771,7 @@
                   "via": "enqueue"
                 },
                 {
-                  "line": 1320,
+                  "line": 1362,
                   "name": "DEFAULT_PROTECTED_TERMS",
                   "passed": true,
                   "target": {
@@ -5364,7 +5780,7 @@
                   "via": "enqueue"
                 },
                 {
-                  "line": 1321,
+                  "line": 1363,
                   "name": "cacheKey",
                   "target": {
                     "file": "src/cache.ts"
@@ -5373,7 +5789,7 @@
                 },
                 {
                   "branch": "!/\\p{L}/u.test(masked)",
-                  "line": 1326,
+                  "line": 1368,
                   "name": "restoreCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5381,7 +5797,7 @@
                   "via": "enqueue"
                 },
                 {
-                  "line": 1332,
+                  "line": 1374,
                   "name": "getCached",
                   "target": {
                     "file": "src/cache.ts"
@@ -5390,7 +5806,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1190,
+                  "line": 1232,
                   "name": "extractCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5399,7 +5815,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1191,
+                  "line": 1233,
                   "name": "strayBacktickCount",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5408,7 +5824,7 @@
                 },
                 {
                   "branch": "spans.length === 0",
-                  "line": 1191,
+                  "line": 1233,
                   "name": "codeSpansMatch",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5428,7 +5844,7 @@
                       "via": "proseText"
                     }
                   ],
-                  "line": 1194,
+                  "line": 1236,
                   "name": "survivingProse",
                   "target": {
                     "file": "src/survival.ts"
@@ -5436,7 +5852,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1196,
+                  "line": 1238,
                   "name": "restoreCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5444,7 +5860,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1199,
+                  "line": 1241,
                   "name": "extractCodeSpans",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5452,7 +5868,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1200,
+                  "line": 1242,
                   "name": "strayBacktickCount",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5460,7 +5876,7 @@
                   "via": "unusableReason"
                 },
                 {
-                  "line": 1200,
+                  "line": 1242,
                   "name": "codeSpansMatch",
                   "target": {
                     "file": "src/codeSpans.ts"
@@ -5479,7 +5895,7 @@
                       "via": "proseText"
                     }
                   ],
-                  "line": 1203,
+                  "line": 1245,
                   "name": "survivingProse",
                   "target": {
                     "file": "src/survival.ts"
@@ -5773,7 +6189,7 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 17,
+          "reads": 18,
           "where": [
             "caller"
           ],
@@ -5787,13 +6203,13 @@
           "writes": 0
         }
       ],
-      "outsideReads": 18,
+      "outsideReads": 19,
       "outsideWrites": 6,
       "role": "code",
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 31,
+      "testedBy": 33,
       "unresolvedSites": 0
     }
   ],
@@ -5960,7 +6376,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 54
+          "files": 57
         }
       ],
       "readers": [],
@@ -5998,6 +6414,13 @@
         {
           "job": "quality-gates",
           "matched": true,
+          "path": "src/colab.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "quality-gates",
+          "matched": true,
           "path": "src/colabLane.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -6006,6 +6429,13 @@
           "job": "quality-gates",
           "matched": true,
           "path": "src/errors.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "quality-gates",
+          "matched": true,
+          "path": "src/fuzz.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -6213,7 +6643,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 35,
+      "runsCount": 37,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -6230,7 +6660,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 34,
+          "files": 36,
           "job": "quality-gates",
           "junit": true,
           "runner": "vitest",
@@ -6492,17 +6922,6 @@
           "dir": "",
           "job": "publish",
           "programs": [
-            "cd",
-            "echo",
-            "mkdir",
-            "npm"
-          ],
-          "step": "Install npm >= 11.5.1 for OIDC trusted publishing"
-        },
-        {
-          "dir": "",
-          "job": "publish",
-          "programs": [
             "npm"
           ],
           "step": "Publish to npm with Sigstore provenance"
@@ -6530,23 +6949,19 @@
             {
               "ranges": [
                 {
-                  "from": "22",
-                  "range": ">=22.0.0 <23.0.0-0"
+                  "from": "24",
+                  "range": ">=24.0.0 <25.0.0-0"
                 }
               ],
               "step": "1",
               "uses": "actions/setup-node",
-              "version": "22"
+              "version": "24"
             }
           ]
         }
       ],
       "landings": [],
       "mentions": [
-        {
-          "job": "publish",
-          "path": "package-lock.json"
-        },
         {
           "job": "publish",
           "path": "package.json"
@@ -6562,7 +6977,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 54
+          "files": 57
         }
       ],
       "readers": [],
@@ -6600,6 +7015,13 @@
         {
           "job": "publish",
           "matched": true,
+          "path": "src/colab.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "publish",
+          "matched": true,
           "path": "src/colabLane.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -6608,6 +7030,13 @@
           "job": "publish",
           "matched": true,
           "path": "src/errors.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "publish",
+          "matched": true,
+          "path": "src/fuzz.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -6815,7 +7244,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 35,
+      "runsCount": 37,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -6840,7 +7269,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 34,
+          "files": 36,
           "job": "publish",
           "runner": "vitest",
           "step": "4",
@@ -6870,6 +7299,75 @@
       "checksCount": 0,
       "commands": [],
       "elsewhere": [],
+      "file": ".github/workflows/scorecard.yml",
+      "jobs": [
+        {
+          "basis": "declared",
+          "name": "analysis",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
+        }
+      ],
+      "landings": [],
+      "mentions": [],
+      "name": "OpenSSF Scorecard",
+      "permissions": [
+        "actions:read",
+        "contents:read",
+        "id-token:write",
+        "security-events:write"
+      ],
+      "pushes": false,
+      "reach": [],
+      "readers": [],
+      "runs": [],
+      "runsCount": 0,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [
+        {
+          "event": "branch_protection_rule"
+        },
+        {
+          "cron": "13 9 * * 1",
+          "event": "schedule"
+        },
+        {
+          "event": "workflow_dispatch"
+        }
+      ],
+      "uses": [
+        "actions/checkout",
+        "actions/upload-artifact",
+        "github/codeql-action/upload-sarif",
+        "ossf/scorecard-action"
+      ],
+      "usesWorkflowToken": false
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
       "entry": "src/index.ts",
       "file": "package.json",
       "kind": "package",
@@ -6882,7 +7380,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 20
+          "files": 21
         }
       ],
       "readers": [],
@@ -6893,6 +7391,10 @@
         },
         {
           "path": "src/codeSpans.ts",
+          "runKind": "executes"
+        },
+        {
+          "path": "src/colab.ts",
           "runKind": "executes"
         },
         {
@@ -6952,7 +7454,7 @@
           "runKind": "executes"
         }
       ],
-      "runsCount": 16,
+      "runsCount": 17,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -6984,7 +7486,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 19
+          "files": 20
         }
       ],
       "readers": [],
@@ -7021,8 +7523,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "b2f6230956533809f60be66c2e40829ac0b832f8",
-    "tracked": 179
+    "commit": "121fb9aece24752debbbce8d06484f87a8718d1d",
+    "tracked": 184
   },
   "landings": [
     {
@@ -7232,6 +7734,12 @@
           "confidence": "ast"
         },
         {
+          "by": "src/colab.test.ts",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
           "by": "src/translateAll.test.ts",
           "call": "literal",
           "confidence": "ast",
@@ -7265,6 +7773,12 @@
           "confidence": "text"
         },
         {
+          "by": "src/colab.test.ts",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
           "by": "src/colabLane.test.ts",
           "call": "literal",
           "confidence": "ast",
@@ -7294,10 +7808,6 @@
     },
     {
       "readers": [
-        {
-          "by": ".github/workflows/publish.yml",
-          "confidence": "config"
-        },
         {
           "by": "scripts/colab/launch_translate.sh",
           "call": "literal",
@@ -7488,18 +7998,6 @@
     {
       "readers": [
         {
-          "by": "src/cache.concurrency.test.ts",
-          "call": "readFileSync",
-          "confidence": "ast",
-          "fromTests": true
-        }
-      ],
-      "target": "src/cache.ts",
-      "writers": []
-    },
-    {
-      "readers": [
-        {
           "by": "src/translateMarkdown.denseCodeSpans.test.ts",
           "call": "readFileSync",
           "confidence": "ast",
@@ -7581,7 +8079,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "1.12.1"
+      "version": "1.12.3"
     },
     {
       "name": "site",
@@ -7598,10 +8096,20 @@
       "field": "dependencies",
       "kind": "registry",
       "manifest": "package.json",
+      "name": "@mcptoolshop/colab-compute",
+      "purl": "pkg:npm/%40mcptoolshop/colab-compute",
+      "range": "^0.1.0",
+      "version": "0.1.0",
+      "versionFrom": "package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "package.json",
       "name": "@modelcontextprotocol/sdk",
       "purl": "pkg:npm/%40modelcontextprotocol/sdk",
-      "range": "^1.12.1",
-      "version": "1.32.1",
+      "range": "1.32.2",
+      "version": "1.32.2",
       "versionFrom": "package-lock.json"
     },
     {
@@ -7631,7 +8139,7 @@
       "name": "@types/node",
       "purl": "pkg:npm/%40types/node",
       "range": "^26.6.3",
-      "version": "26.6.3",
+      "version": "26.6.11",
       "versionFrom": "package-lock.json"
     },
     {
@@ -7648,10 +8156,20 @@
       "field": "devDependencies",
       "kind": "registry",
       "manifest": "package.json",
+      "name": "fast-check",
+      "purl": "pkg:npm/fast-check",
+      "range": "^4.11.0",
+      "version": "4.11.0",
+      "versionFrom": "package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": "package.json",
       "name": "rimraf",
       "purl": "pkg:npm/rimraf",
       "range": "^6.1.3",
-      "version": "6.1.3",
+      "version": "6.1.4",
       "versionFrom": "package-lock.json"
     },
     {
@@ -7660,8 +8178,8 @@
       "manifest": "package.json",
       "name": "typescript",
       "purl": "pkg:npm/typescript",
-      "range": "^6.0.2",
-      "version": "6.0.2",
+      "range": "^7.0.2",
+      "version": "7.0.2",
       "versionFrom": "package-lock.json"
     },
     {
@@ -7736,11 +8254,11 @@
       "name": "@mcptoolshop/polyglot-mcp",
       "purl": "pkg:npm/%40mcptoolshop/polyglot-mcp",
       "repository": "https://github.com/mcp-tool-shop-org/polyglot-mcp",
-      "version": "1.12.1"
+      "version": "1.12.3"
     }
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 34,
+  "testFiles": 36,
   "unassigned": []
 }
