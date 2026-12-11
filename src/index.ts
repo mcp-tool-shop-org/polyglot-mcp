@@ -16,6 +16,11 @@ import { translateAll, TRANSLATE_ALL_LANGUAGES } from "./translateAll.js";
 import { translateReadme } from "./translateReadme.js";
 import { LANGUAGES } from "./languages.js";
 import { OllamaClient } from "./ollama.js";
+import {
+  getSharedColabClient,
+  loadPolyglotColabConfig,
+  shutdownSharedColabClient,
+} from "./colab.js";
 import { VERSION } from "./version.js";
 import { friendlyError } from "./errors.js";
 import { formatLostSpans, untranslatedBlockText, type LostSpan, type UntranslatedSegment } from "./survival.js";
@@ -485,7 +490,49 @@ server.tool(
   },
   async (_args, extra) => {
     const { report } = makeProgress(extra as Extra);
-    report(0, 3, "Checking Ollama…");
+    report(0, 3, "Checking backend…");
+    const colabConfig = loadPolyglotColabConfig();
+    if (colabConfig) {
+      const colabClient = getSharedColabClient(colabConfig);
+      const probe = await colabClient.probe();
+      report(3, 3, probe.reachable ? "Colab ready" : "Colab unreachable");
+      if (!probe.reachable || !probe.ready) {
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: [
+                `Google Colab backend unreachable (${probe.errorMessage ?? probe.errorCode ?? "check balance"}).`,
+                "",
+                "To fix this:",
+                "  1. Run: colab login",
+                "  2. Verify: colab usage",
+                `  3. Configured GPU chain: ${colabConfig.cardChain.join(",")} (workers: ${colabConfig.workers}, model: ${colabConfig.defaultModel})`,
+              ].join("\n"),
+            },
+          ],
+          isError: true,
+        };
+      }
+      const bal = probe.usage?.balanceCu !== null && probe.usage?.balanceCu !== undefined
+        ? `${probe.usage.balanceCu.toFixed(2)} CU`
+        : "unknown";
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: [
+              `Ready to translate via Google Colab Compute Units (zero VMs billed until first call).`,
+              `  GPU chain: ${colabConfig.cardChain.join(",")} (${colabConfig.shape})`,
+              `  Sharded workers: ${colabConfig.workers}x for translate_all`,
+              `  Default model: ${colabConfig.defaultModel}`,
+              `  Balance: ${bal}`,
+            ].join("\n"),
+          },
+        ],
+      };
+    }
+
     const client = new OllamaClient();
 
     const available = await client.ensureRunning();
@@ -563,7 +610,21 @@ if (arg === "--version" || arg === "-V") {
 
 // --- Start ---
 
+let shuttingDown = false;
+function installShutdownHooks() {
+  const onSignal = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    void shutdownSharedColabClient().finally(() => {
+      process.exit(0);
+    });
+  };
+  process.on("SIGINT", onSignal);
+  process.on("SIGTERM", onSignal);
+}
+
 async function main() {
+  installShutdownHooks();
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

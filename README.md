@@ -257,6 +257,15 @@ Set `OLLAMA_HOST` to send requests to another Ollama server instead of `localhos
 OLLAMA_HOST=https://ollama.com OLLAMA_API_KEY=... npx @mcptoolshop/polyglot-mcp
 ```
 
+### Google Colab Compute Units (optional)
+Set `POLYGLOT_PROVIDER=colab` to run TranslateGemma on your Google Colab Compute Units via [`@mcptoolshop/colab-compute`](https://github.com/mcp-tool-shop-org/colab-compute) (`google-colab-cli`, Linux/macOS/Windows WSL). Defaults to **`T4`** (16 GB VRAM) + **`translategemma:12b`** (`8.1 GB`), with comma/`auto` capacity fallback chains (`POLYGLOT_COLAB_GPU=L4,T4`) and **`2× T4` horizontal language sharding** in `translate_all` (`POLYGLOT_COLAB_WORKERS=2`, auto-degrades cleanly on `HTTP 412`/`503`). Owned VMs boot lazily on first translation and stop automatically on completion/shutdown.
+
+```bash
+POLYGLOT_PROVIDER=colab POLYGLOT_COLAB_GPU=T4 POLYGLOT_COLAB_WORKERS=2 npx @mcptoolshop/polyglot-mcp
+```
+
+Key env vars: `POLYGLOT_PROVIDER=colab`, `POLYGLOT_COLAB_GPU` (`T4` default, `auto` -> `T4,L4`, or comma chain), `POLYGLOT_COLAB_WORKERS` (`1`–`2` on `T4`, default `2`), `POLYGLOT_COLAB_MODEL` (default `translategemma:12b`), `POLYGLOT_COLAB_SHAPE` (`standard` | `high-mem`), `POLYGLOT_COLAB_CAP_CU`, `POLYGLOT_COLAB_MAX_RATE`, `POLYGLOT_COLAB_MIN_BALANCE` (default `1.0`).
+
 ### Concurrency Semaphore
 All Ollama calls are guarded by a counting semaphore (default limit: 1) to prevent GPU OOM on systems with limited VRAM. Override with `POLYGLOT_CONCURRENCY`:
 

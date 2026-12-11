@@ -4,6 +4,11 @@
  */
 
 import { OllamaClient, type StreamCallback } from "./ollama.js";
+import {
+  getSharedColabClient,
+  loadPolyglotColabConfig,
+  type TranslateOllamaLike,
+} from "./colab.js";
 import { buildSinglePrompt, numPredictFor, PLACEHOLDER_INSTRUCTION_LINE, resolveGlossaryEntries, resolveNumCtx } from "./numCtx.js";
 import { resolveLanguage, type Language } from "./languages.js";
 import {
@@ -34,6 +39,8 @@ export interface TranslateOptions {
   model?: string;
   temperature?: number;
   ollamaUrl?: string;
+  /** Optional injected Ollama-compatible client (used by Google Colab sharding and tests). */
+  client?: TranslateOllamaLike;
   /** Custom glossary entries (merged with built-in software glossary). */
   glossary?: GlossaryEntry[];
   /** Set to false to disable the built-in software glossary. Default: true. */
@@ -207,8 +214,10 @@ async function resolveSetup(
     });
   }
 
-  const model = options.model ?? DEFAULT_MODEL;
-  const client = new OllamaClient(options.ollamaUrl);
+  const colabConfig = !options.client && !options.ollamaUrl ? loadPolyglotColabConfig() : null;
+  const model = options.model ?? (colabConfig ? colabConfig.defaultModel : DEFAULT_MODEL);
+  const client: TranslateOllamaLike =
+    options.client ?? (colabConfig ? getSharedColabClient(colabConfig) : new OllamaClient(options.ollamaUrl));
 
   if (!(await client.ensureRunning())) {
     throw new PolyglotError({
