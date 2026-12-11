@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-11
+
+### Added
+- **Google Colab Compute Units backend & `2× T4` horizontal language sharding (`POLYGLOT_PROVIDER=colab`, [#111](https://github.com/mcp-tool-shop-org/polyglot-mcp/pull/111)):** Integrates `@mcptoolshop/colab-compute@^0.1.0` (also exported at `@mcptoolshop/polyglot-mcp/colab`), defaulting to `T4` (16 GB VRAM) + `translategemma:12b` (`8.1 GB`) with `auto`/`L4,T4` capacity fallback chains, non-billing `check_status` probing, and automatic `SIGINT`/`SIGTERM` VM teardown.
+- **Parallel 7-language `translateAll()` sharding:** Shards multi-language README translations across `2× T4` Colab workers via `ColabShardPool` with zero shared semaphore contention, automatic `HTTP 412`/`503` worker degradation, and guaranteed `stopAllOwned()` cleanup in `finally`.
+
 ## [1.12.3] - 2026-12-08
 
 ### Security & Verification
