@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-13
+
+### Added
+- **Tool Compass (`v2.6.0+`) progressive semantic gateway integration (`polyglot-mcp compass`, `@mcptoolshop/polyglot-mcp/compass`):** Pure in-memory gateway manifest and MCP client snippet generator supporting `--mode <dev-bench|solo|full-studio>` presets, `--servers <csv>` subset selection, `--embedder <ollama|npu|openai-compatible|hash>` (including Intel AI Boost NPU on `127.0.0.1:11491` with `bge-base-en-v1.5` so GPU VRAM stays dedicated to `translategemma`), `--provider <ollama|colab>` (`POLYGLOT_PROVIDER`), and `--client <claude|antigravity|cursor|vscode>` / `--runner <npx|uvx|python|docker>` manifest output while keeping the 6-tool MCP surface and behavior-accurate `ToolAnnotations` unchanged.
+
 ## [1.13.0] - 2026-12-11
 
 ### Added

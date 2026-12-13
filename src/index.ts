@@ -22,6 +22,7 @@ import {
   shutdownSharedColabClient,
 } from "./colab.js";
 import { VERSION } from "./version.js";
+import { runCompassCliArgs } from "./compass.js";
 import { friendlyError } from "./errors.js";
 import { formatLostSpans, untranslatedBlockText, type LostSpan, type UntranslatedSegment } from "./survival.js";
 
@@ -606,6 +607,12 @@ const arg = process.argv[2];
 if (arg === "--version" || arg === "-V") {
   process.stdout.write(`polyglot-mcp ${VERSION}\n`);
   process.exit(0);
+}
+if (arg === "compass") {
+  const res = runCompassCliArgs(process.argv.slice(3));
+  const stream = res.exitCode === 0 ? process.stdout : process.stderr;
+  stream.write(`${res.message}\n`);
+  process.exit(res.exitCode);
 }
 
 // --- Start ---
