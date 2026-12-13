@@ -83,12 +83,14 @@ MCP Client (Claude Code, etc.)
 | `POLYGLOT_CONCURRENCY` | `1` | Maximum concurrent Ollama requests (prevents GPU OOM) |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama server to use, e.g. `https://ollama.com` for Ollama Cloud |
 | `OLLAMA_API_KEY` | unset | API key for a remote Ollama; sent as a Bearer token, only to a non-loopback `OLLAMA_HOST` |
+| `POLYGLOT_PROVIDER` | `ollama` | Translation compute backend (`ollama` / `local` or `colab` via `@mcptoolshop/colab-compute`) |
 
 ## CLI flags
 
-| Flag | Description |
+| Flag / Subcommand | Description |
 |------|-------------|
 | `--version`, `-V` | Print version and exit |
+| `compass [options]` | Print a Tool Compass (`v2.6.0+`) gateway manifest or `--client` snippet to stdout (`--mode <dev-bench\|solo\|full-studio>`, `--servers <csv>`, `--embedder <ollama\|npu\|openai-compatible\|hash>`, `--provider <ollama\|colab>`, `--client <claude\|antigravity\|cursor\|vscode>`, `--runner <npx\|uvx\|python\|docker>`) |
 
 ## Security and data scope
 
@@ -129,6 +131,8 @@ The package exposes individual module exports for programmatic use:
 | `@mcptoolshop/polyglot-mcp/translateAll` | Multi-language orchestrator |
 | `@mcptoolshop/polyglot-mcp/validate` | Output validation |
 | `@mcptoolshop/polyglot-mcp/ollama` | Ollama HTTP client |
+| `@mcptoolshop/polyglot-mcp/colab` | Google Colab Compute Units client and `2x T4` shard pool |
+| `@mcptoolshop/polyglot-mcp/compass` | Tool Compass (`v2.6.0+`) gateway & client config builders |
 | `@mcptoolshop/polyglot-mcp/languages` | Language definitions + resolver |
 | `@mcptoolshop/polyglot-mcp/glossary` | Software glossary |
 | `@mcptoolshop/polyglot-mcp/polish` | Post-translation cleanup |

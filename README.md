@@ -266,6 +266,19 @@ POLYGLOT_PROVIDER=colab POLYGLOT_COLAB_GPU=T4 POLYGLOT_COLAB_WORKERS=2 npx @mcpt
 
 Key env vars: `POLYGLOT_PROVIDER=colab`, `POLYGLOT_COLAB_GPU` (`T4` default, `auto` -> `T4,L4`, or comma chain), `POLYGLOT_COLAB_WORKERS` (`1`–`2` on `T4`, default `2`), `POLYGLOT_COLAB_MODEL` (default `translategemma:12b`), `POLYGLOT_COLAB_SHAPE` (`standard` | `high-mem`), `POLYGLOT_COLAB_CAP_CU`, `POLYGLOT_COLAB_MAX_RATE`, `POLYGLOT_COLAB_MIN_BALANCE` (default `1.0`).
 
+### Tool Compass Progressive Gateway (optional)
+When pairing Polyglot MCP with large companion servers (`ollama-intern-mcp`, `repo-knowledge`, or the full creative studio), emit a [`@mcptoolshop/tool-compass`](https://github.com/mcp-tool-shop-org/tool-compass) (`v2.6.0+`) gateway manifest and MCP client snippet so every backend collapses behind progressive semantic discovery (with optional Intel AI Boost NPU embeddings via `--embedder npu`, leaving GPU VRAM dedicated to TranslateGemma):
+
+```bash
+# 1. Generate compass_config.json (modes: dev-bench | solo | full-studio, or --servers polyglot,intern)
+npx @mcptoolshop/polyglot-mcp compass --mode dev-bench --embedder ollama > compass_config.json
+
+# 2. Emit MCP client snippet (--client claude | antigravity | cursor | vscode; --runner npx | uvx | python | docker)
+npx @mcptoolshop/polyglot-mcp compass --client claude --runner npx --config-path ./compass_config.json
+```
+
+Supports `--provider <ollama|colab>`, `--model <model>`, `--colab-gpu <spec>`, `--embedder <ollama|npu|openai-compatible|hash>`, and programmatic imports via `@mcptoolshop/polyglot-mcp/compass`.
+
 ### Concurrency Semaphore
 All Ollama calls are guarded by a counting semaphore (default limit: 1) to prevent GPU OOM on systems with limited VRAM. Override with `POLYGLOT_CONCURRENCY`:
 

@@ -83,6 +83,20 @@ By default Polyglot talks to Ollama on `localhost:11434`. Set `OLLAMA_HOST` to u
 OLLAMA_HOST=https://ollama.com OLLAMA_API_KEY=... npx @mcptoolshop/polyglot-mcp
 ```
 
+## Tool Compass progressive gateway (optional)
+
+When running Polyglot alongside companion studio MCP servers (`ollama-intern-mcp`, `repo-knowledge`, `storyboard-os`, `world-forge`, `voice-soundboard`, `sensor-humor`, `ai-jam-sessions`), generate a `tool-compass` (`v2.6.0+`) gateway configuration and MCP client snippet directly from the CLI:
+
+```bash
+# Emit gateway manifest (presets: dev-bench, solo, full-studio)
+npx @mcptoolshop/polyglot-mcp compass --mode dev-bench > compass_config.json
+
+# Emit MCP client snippet (claude, antigravity, cursor, or vscode)
+npx @mcptoolshop/polyglot-mcp compass --client claude --runner npx --config-path ./compass_config.json
+```
+
+Pass `--embedder npu` (`127.0.0.1:11491`, `bge-base-en-v1.5`) to offload semantic tool routing onto an Intel NPU so GPU VRAM remains dedicated to TranslateGemma, or `--provider colab` to forward `POLYGLOT_PROVIDER=colab` into the `polyglot` backend.
+
 ## Verifying the setup
 
 Ask Claude to run `check_status` or use the tool directly. It reports whether Ollama is running and which TranslateGemma models are installed, with their sizes.

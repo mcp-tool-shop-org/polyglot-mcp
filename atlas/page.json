@@ -20,9 +20,9 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 5,
+      "added": 2,
       "assigned": 0,
-      "changed": 22,
+      "changed": 8,
       "moved": 0,
       "parts": 4,
       "removed": 0,
@@ -31,59 +31,37 @@
     "items": [
       {
         "kind": "door",
-        "sentence": "CI now also runs src/colab.test.ts and src/fuzz.test.ts.",
+        "sentence": "CI now also runs src/compass.test.ts.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "src/colab.test.ts",
-          "src/fuzz.test.ts"
+          "src/compass.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "Publish to npm now also runs src/colab.test.ts and src/fuzz.test.ts.",
+        "sentence": "Publish to npm now also runs src/compass.test.ts.",
         "subjects": [
           ".github/workflows/publish.yml",
-          "src/colab.test.ts",
-          "src/fuzz.test.ts"
+          "src/compass.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`13 9 * * 1`), Monday at 09:13 UTC; or by hand. It runs no file this map can see.",
+        "sentence": "@mcptoolshop/polyglot-mcp now also runs src/compass.ts.",
         "subjects": [
-          ".github/workflows/scorecard.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "And 1 more change to a door.",
-        "subjects": []
-      },
-      {
-        "kind": "landing",
-        "sentence": "README.pt-BR.md is now also read by src/colab.test.ts.",
-        "subjects": [
-          "README.pt-BR.md",
-          "src/colab.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "README.zh.md is now also read by src/colab.test.ts.",
-        "subjects": [
-          "README.zh.md",
-          "src/colab.test.ts"
+          "package.json",
+          "src/compass.ts"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "5 files added and 22 changed content, across 4 parts.",
+        "sentence": "2 files added and 8 changed content, across 4 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "b2f6230956533809f60be66c2e40829ac0b832f8",
-      "generatedAt": "2026-12-05T18:41:14.206Z"
+      "commit": "121fb9aece24752debbbce8d06484f87a8718d1d",
+      "generatedAt": "2026-12-11T13:22:31.455Z"
     },
     "unchanged": false
   },
@@ -134,21 +112,6 @@
       "shared": 7
     },
     {
-      "a": "scripts/translate-all.mjs",
-      "b": "src/translateAll.ts",
-      "either": 10,
-      "partLabels": [
-        "scripts",
-        "src"
-      ],
-      "parts": [
-        "scripts",
-        "src"
-      ],
-      "relation": "a-imports-b",
-      "shared": 5
-    },
-    {
       "a": "src/pinCorrections.ts",
       "b": "src/survival.test.ts",
       "either": 8,
@@ -169,9 +132,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 2 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "121fb9aece24752debbbce8d06484f87a8718d1d",
+  "commit": "b57a285012a9619711dc55ca870f32f9a9ccb380",
   "defaultBranch": "main",
-  "derived": "8 parts, mostly TypeScript (60 files), JavaScript (5), Python (4), CSS (2), shell (2) and Astro (1). Work enters through 6 doors; CI, Deploy site to GitHub Pages, Publish to npm, @mcptoolshop/polyglot-mcp and polyglot-mcp each reach 1 part, and CI is followed because it comes first by name. It publishes to npm. It deploys a site to GitHub Pages. People run polyglot-mcp. People import @mcptoolshop/polyglot-mcp.",
+  "derived": "8 parts, mostly TypeScript (62 files), JavaScript (5), Python (4), CSS (2), shell (2) and Astro (1). Work enters through 6 doors; CI, Deploy site to GitHub Pages, Publish to npm, @mcptoolshop/polyglot-mcp and polyglot-mcp each reach 1 part, and CI is followed because it comes first by name. It publishes to npm. It deploys a site to GitHub Pages. People run polyglot-mcp. People import @mcptoolshop/polyglot-mcp.",
   "doors": [
     {
       "builds": [
@@ -189,7 +152,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 57
+          "files": 59
         }
       ],
       "runs": [
@@ -198,6 +161,7 @@
         "src/codeSpans.test.ts",
         "src/colab.test.ts",
         "src/colabLane.test.ts",
+        "src/compass.test.ts",
         "src/errors.test.ts",
         "src/fuzz.test.ts",
         "src/glossary.test.ts",
@@ -230,8 +194,8 @@
         "src/validate.test.ts",
         "src/version.test.ts"
       ],
-      "runsCount": 36,
-      "runsMore": 33,
+      "runsCount": 37,
+      "runsMore": 34,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -290,7 +254,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 57
+          "files": 59
         }
       ],
       "runs": [
@@ -299,6 +263,7 @@
         "src/codeSpans.test.ts",
         "src/colab.test.ts",
         "src/colabLane.test.ts",
+        "src/compass.test.ts",
         "src/errors.test.ts",
         "src/fuzz.test.ts",
         "src/glossary.test.ts",
@@ -331,8 +296,8 @@
         "src/validate.test.ts",
         "src/version.test.ts"
       ],
-      "runsCount": 36,
-      "runsMore": 33,
+      "runsCount": 37,
+      "runsMore": 34,
       "sends": [
         "publishes to npm"
       ],
@@ -379,7 +344,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 21
+          "files": 22
         }
       ],
       "runs": [
@@ -387,6 +352,7 @@
         "src/cache.ts",
         "src/codeSpans.ts",
         "src/colab.ts",
+        "src/compass.ts",
         "src/glossary.ts",
         "src/languages.ts",
         "src/ollama.ts",
@@ -401,8 +367,8 @@
         "src/translateMarkdown.ts",
         "src/validate.ts"
       ],
-      "runsCount": 17,
-      "runsMore": 14,
+      "runsCount": 18,
+      "runsMore": 15,
       "sends": [],
       "stages": [],
       "triggers": []
@@ -421,7 +387,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 20
+          "files": 21
         }
       ],
       "runs": [
@@ -440,7 +406,7 @@
   "edges": [],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-11T13:22:31.455Z",
+  "generatedAt": "2026-12-13T21:33:02.519Z",
   "limits": [
     "6 writes and 17 reads use paths built at run time and are not named here.",
     "12 writes and 27 reads go to a path their caller passes, not to this repository.",
@@ -496,11 +462,11 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 36,
+  "testFiles": 37,
   "testedBy": {
     "scripts": 3,
     "site": 0,
-    "src": 33
+    "src": 34
   },
   "testedCodeParts": 3,
   "unnamedWrites": 6,

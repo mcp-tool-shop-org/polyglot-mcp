@@ -345,7 +345,7 @@
           "path": ".polyglot-pins.json"
         },
         {
-          "hash": "3df267d3345988eddd357d7aee1f389426c5367f54fcaadbbf64f8df664fdb9c",
+          "hash": "1e7efc468f756feb09a9fe73f63971f2df79e786908974a18050c03f34e910d0",
           "path": "CHANGELOG.md"
         },
         {
@@ -377,7 +377,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "202a919e181bd37f874e196485ab726ca82eb677a07316df793eeac2330a1685",
+          "hash": "50ae2455def9b1c5d1395a6a150ab624fc749e3d78858604228bdb0e959e5b75",
           "path": "README.md"
         },
         {
@@ -409,11 +409,11 @@
           "path": "logo.png"
         },
         {
-          "hash": "9ab72cce44b4334a28ec781e621d78bcedbb2af9f35c987d324540c26d0b82ac",
+          "hash": "2fd1e59ba1ecfcc0f30fb052946d325533ae288c7df457648c3633a8aef2d8e0",
           "path": "package-lock.json"
         },
         {
-          "hash": "5d89034cfb210352d12902e46e0775520d0f6101778e3dfd1b7503bad9242f18",
+          "hash": "0850000fc8eae98c15d8a8f2bbe1472415e74ec61158708f08b7ba3de628977f",
           "path": "package.json"
         },
         {
@@ -576,7 +576,7 @@
           "path": "scripts/colab/launch_guards.py"
         },
         {
-          "hash": "8f9426f56fe14496001e066501a2816249d4613a2f4bb3bdf43106696a349358",
+          "hash": "c7291fcefba98c123f30b5159b701619b0cb6176550a2ea8b01f1bc91bece666",
           "path": "scripts/colab/launch_translate.sh"
         },
         {
@@ -826,7 +826,7 @@
           "path": "site/src/content/docs/handbook/features.md"
         },
         {
-          "hash": "95f184c139fc6eb866fa6813e540ca260d14a19dfc723f513644b7fd28921753",
+          "hash": "f9820e464feded9ad457373a4b78f295f3dbd39a2749eb4705d7c8c3ad0829a0",
           "path": "site/src/content/docs/handbook/getting-started.md"
         },
         {
@@ -834,7 +834,7 @@
           "path": "site/src/content/docs/handbook/index.md"
         },
         {
-          "hash": "cf6788be01b2729da8d8bdb2a31df2b3fd73e6213834f0dccfc1f09fde69a450",
+          "hash": "1b972f5c8f0cd20adad4a262b0256ecd501f8d8154759ecd065f3a692b079766",
           "path": "site/src/content/docs/handbook/reference.md"
         },
         {
@@ -1569,6 +1569,119 @@
           "testFramework": "vitest"
         },
         {
+          "hash": "e96e16d72b29fbcae3d11486d5724b2a6dc1f031f957bac21b40bb68c6845be1",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/compass.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "src/compass.test.ts",
+          "spawns": [
+            "src/index.ts"
+          ],
+          "testFramework": "vitest"
+        },
+        {
+          "exports": [
+            "buildPolyglotCompassClientConfig",
+            "buildPolyglotCompassConfig",
+            "runCompassCliArgs"
+          ],
+          "failurePaths": [
+            {
+              "in": "buildPolyglotCompassConfig",
+              "kind": "throw",
+              "line": 368
+            },
+            {
+              "in": "buildPolyglotCompassConfig",
+              "kind": "throw",
+              "line": 375
+            },
+            {
+              "in": "buildPolyglotCompassConfig",
+              "kind": "throw",
+              "line": 384
+            },
+            {
+              "in": "buildPolyglotCompassConfig",
+              "kind": "throw",
+              "line": 395
+            },
+            {
+              "in": "buildPolyglotCompassConfig",
+              "kind": "throw",
+              "line": 404
+            },
+            {
+              "in": "buildPolyglotCompassConfig",
+              "kind": "throw",
+              "line": 411
+            },
+            {
+              "in": "buildPolyglotCompassClientConfig",
+              "kind": "throw",
+              "line": 499
+            },
+            {
+              "in": "buildPolyglotCompassClientConfig",
+              "kind": "throw",
+              "line": 506
+            },
+            {
+              "in": "takeValue",
+              "kind": "throw",
+              "line": 619
+            },
+            {
+              "in": "runCompassCliArgs",
+              "kind": "throw",
+              "line": 656
+            },
+            {
+              "in": "runCompassCliArgs",
+              "kind": "throw",
+              "line": 686
+            },
+            {
+              "in": "runCompassCliArgs",
+              "kind": "catch",
+              "line": 721
+            },
+            {
+              "in": "runCompassCliArgs",
+              "kind": "throw",
+              "line": 729
+            }
+          ],
+          "hash": "a9ef12f277ee2ada7f48b3a140d38274d7fcc161c9f45a2b1452b7d3d9037a94",
+          "path": "src/compass.ts"
+        },
+        {
           "hash": "547671a18164f295066ab274e5c2fd2621c1a904b71a22c055ce834bbf69b37f",
           "importNames": [
             {
@@ -1881,22 +1994,22 @@
           "failurePaths": [
             {
               "kind": "catch",
-              "line": 159
+              "line": 160
             },
             {
               "kind": "catch",
-              "line": 258
+              "line": 259
             },
             {
               "kind": "catch",
-              "line": 358
+              "line": 359
             },
             {
               "kind": "catch",
-              "line": 470
+              "line": 471
             }
           ],
-          "hash": "9a08cf8b811d652c2fc5ee28d36a6f6d24989c6f64adbb9a37b04acc27d3e66d",
+          "hash": "dc4638472dd6921dd9f6a6c7dbeaee0e9f62b52867b77a62f3ab0b9d2bb41354",
           "importNames": [
             {
               "form": "import",
@@ -1957,11 +2070,13 @@
             "src/ollama.ts",
             "src/colab.ts",
             "src/version.ts",
+            "src/compass.ts",
             "src/errors.ts",
             "src/survival.ts"
           ],
           "importsFiles": [
             "src/colab.ts",
+            "src/compass.ts",
             "src/errors.ts",
             "src/languages.ts",
             "src/ollama.ts",
@@ -1987,7 +2102,7 @@
             {
               "calls": [
                 {
-                  "line": 51,
+                  "line": 52,
                   "name": "untranslatedBlockText",
                   "target": {
                     "file": "src/survival.ts"
@@ -2002,7 +2117,7 @@
             {
               "calls": [
                 {
-                  "line": 58,
+                  "line": 59,
                   "name": "formatLostSpans",
                   "target": {
                     "file": "src/survival.ts"
@@ -6209,7 +6324,7 @@
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 33,
+      "testedBy": 34,
       "unresolvedSites": 0
     }
   ],
@@ -6376,7 +6491,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 57
+          "files": 59
         }
       ],
       "readers": [],
@@ -6422,6 +6537,13 @@
           "job": "quality-gates",
           "matched": true,
           "path": "src/colabLane.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "quality-gates",
+          "matched": true,
+          "path": "src/compass.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -6643,7 +6765,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 37,
+      "runsCount": 38,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -6660,7 +6782,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 36,
+          "files": 37,
           "job": "quality-gates",
           "junit": true,
           "runner": "vitest",
@@ -6977,7 +7099,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 57
+          "files": 59
         }
       ],
       "readers": [],
@@ -7023,6 +7145,13 @@
           "job": "publish",
           "matched": true,
           "path": "src/colabLane.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "publish",
+          "matched": true,
+          "path": "src/compass.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -7244,7 +7373,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 37,
+      "runsCount": 38,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -7269,7 +7398,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 36,
+          "files": 37,
           "job": "publish",
           "runner": "vitest",
           "step": "4",
@@ -7380,7 +7509,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 21
+          "files": 22
         }
       ],
       "readers": [],
@@ -7395,6 +7524,10 @@
         },
         {
           "path": "src/colab.ts",
+          "runKind": "executes"
+        },
+        {
+          "path": "src/compass.ts",
           "runKind": "executes"
         },
         {
@@ -7454,7 +7587,7 @@
           "runKind": "executes"
         }
       ],
-      "runsCount": 17,
+      "runsCount": 18,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -7486,7 +7619,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 20
+          "files": 21
         }
       ],
       "readers": [],
@@ -7523,8 +7656,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "121fb9aece24752debbbce8d06484f87a8718d1d",
-    "tracked": 184
+    "commit": "b57a285012a9619711dc55ca870f32f9a9ccb380",
+    "tracked": 186
   },
   "landings": [
     {
@@ -8079,7 +8212,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "1.12.3"
+      "version": "1.14.0"
     },
     {
       "name": "site",
@@ -8254,11 +8387,11 @@
       "name": "@mcptoolshop/polyglot-mcp",
       "purl": "pkg:npm/%40mcptoolshop/polyglot-mcp",
       "repository": "https://github.com/mcp-tool-shop-org/polyglot-mcp",
-      "version": "1.12.3"
+      "version": "1.14.0"
     }
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 36,
+  "testFiles": 37,
   "unassigned": []
 }
