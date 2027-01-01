@@ -10,9 +10,19 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.1",
-    "@mcptoolshop/site-theme": "^2.2.0",
+    "@mcptoolshop/site-theme": "^2.4.3",
     "@tailwindcss/vite": "^4.2.0",
     "astro": "^7.3.3",
     "tailwindcss": "^4.2.0"
+  },
+  "overrides": {
+    "svgo@4.1.0": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    }
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.1"
   }
 }
