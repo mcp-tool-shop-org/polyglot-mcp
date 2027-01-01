@@ -1,49 +1,192 @@
 name: Publish to npm
 
+# The npm trusted publisher is bound to publish.yml. Select the existing
+# v<version> tag when dispatching. Leave dry_run enabled to verify only.
+# If sealing fails, inspect the draft and npm digest before retrying.
+# Never replace an immutable release or reuse a mismatched npm version.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and test the archive without signing, staging or publishing
+        type: boolean
+        required: true
+        default: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions: {}
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      # Node 24 bundles npm >= 11.x, which supports OIDC trusted publishing natively.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
 
-      - name: Install dependencies
-        run: npm ci
-
-      - run: npm run build --if-present
-
-      - run: npm test --if-present
-
-      - name: Verify the tag matches package.json
+      - name: Verify release identity
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          PKG_VERSION=$(node -p "require('./package.json').version")
-          if [ "$GITHUB_REF_TYPE" != "tag" ] || [ "$GITHUB_REF_NAME" != "v$PKG_VERSION" ]; then
-            echo "::error::Refusing to publish $PKG_VERSION from $GITHUB_REF_TYPE $GITHUB_REF_NAME; run it from the v$PKG_VERSION tag."
-            exit 1
+          set -euo pipefail
+          test "$(node -p "require('./package.json').name")" = '@mcptoolshop/polyglot-mcp'
+          if [[ "$DRY_RUN" != true || "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_TYPE" = tag
+            test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
           fi
 
-      - name: Publish to npm with Sigstore provenance
-        # Auth via npm Trusted Publishing (OIDC) - intentionally NO NODE_AUTH_TOKEN.
-        run: npm publish --provenance --access public
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - name: Pack and inspect the release archive
+        run: |
+          set -euo pipefail
+          mkdir dist-tarballs
+          npm pack --pack-destination "$GITHUB_WORKSPACE/dist-tarballs"
+          cd dist-tarballs
+          archives=(*.tgz)
+          test "${#archives[@]}" -eq 1
+          tar -tzf "${archives[0]}" > "$RUNNER_TEMP/package-files"
+          grep -Fx 'package/dist/index.js' "$RUNNER_TEMP/package-files"
+          sha256sum *.tgz > checksums.txt
+          cat checksums.txt
 
+      - name: Pass the tested archive to the release job
+        if: inputs.dry_run == false && github.ref_type == 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-package
+          path: dist-tarballs/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: inputs.dry_run == false && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-package
+          path: dist-tarballs
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Confirm the packed bytes and registry state
+        run: |
+          (cd dist-tarballs && sha256sum -c checksums.txt)
+          PKG_VERSION="${GITHUB_REF_NAME#v}"
+          set -euo pipefail
+          shopt -s nullglob
+          files=(./dist-tarballs/*.tgz)
+          if (( ${#files[@]} != 1 )); then
+            echo "::error::Expected exactly one packed release archive"
+            exit 1
+          fi
+          tarball="${files[0]}"
+          integrity="sha512-$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)"
+          package="@mcptoolshop/polyglot-mcp@${PKG_VERSION}"
+          if metadata=$(npm view "$package" dist.integrity --json --prefer-online); then
+            published=$(jq -er 'select(type == "string")' <<< "$metadata")
+            if [[ "$published" != "$integrity" ]]; then
+              echo "::error::The existing npm version has different archive bytes"
+              exit 1
+            fi
+          else
+            jq -e '.error.code == "E404"' <<< "$metadata" >/dev/null || {
+              echo "::error::Could not determine npm package state"
+              exit 1
+            }
+            published=''
+          fi
+
+      - name: Attest archive and checksum
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist-tarballs/*
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign release assets
+        run: |
+          set -euo pipefail
+          for file in dist-tarballs/*.tgz dist-tarballs/checksums.txt; do
+            cosign sign-blob --yes --bundle "$file.sigstore.json" "$file"
+          done
+
+      - name: Stage the signed assets on a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if draft=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft); then
+            [[ "$draft" == true ]] || { echo "::error::Release is already published"; exit 1; }
+            gh release upload "$tag" dist-tarballs/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" dist-tarballs/* --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --draft --generate-notes --title "$tag"
+          fi
+
+      - name: Publish the same archive via OIDC and confirm registry integrity
+        run: |
+          (cd dist-tarballs && sha256sum -c checksums.txt)
+          PKG_VERSION="${GITHUB_REF_NAME#v}"
+          set -euo pipefail
+          shopt -s nullglob
+          files=(./dist-tarballs/*.tgz)
+          if (( ${#files[@]} != 1 )); then
+            echo "::error::Expected exactly one packed release archive"
+            exit 1
+          fi
+          tarball="${files[0]}"
+          integrity="sha512-$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)"
+          package="@mcptoolshop/polyglot-mcp@${PKG_VERSION}"
+          if metadata=$(npm view "$package" dist.integrity --json --prefer-online); then
+            published=$(jq -er 'select(type == "string")' <<< "$metadata")
+            if [[ "$published" != "$integrity" ]]; then
+              echo "::error::The existing npm version has different archive bytes"
+              exit 1
+            fi
+          else
+            jq -e '.error.code == "E404"' <<< "$metadata" >/dev/null || {
+              echo "::error::Could not determine npm package state"
+              exit 1
+            }
+            published=''
+          fi
+          if [[ -n "$published" ]]; then
+            echo "Registry already has the identical archive."
+          else
+            npm publish "$tarball" --provenance --access public
+          fi
+          for wait in 1 2 4 8 16; do
+            if [[ "$(npm view "$package" dist.integrity --prefer-online)" == "$integrity" ]]; then
+              exit 0
+            fi
+            sleep "$wait"
+          done
+          echo "::error::Registry archive integrity could not be confirmed"
+          exit 1
+
+      - name: Seal the verified draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
