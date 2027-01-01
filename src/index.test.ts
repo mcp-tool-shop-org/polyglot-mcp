@@ -114,7 +114,8 @@ describe("MCP tool handlers", () => {
     registeredTools.length = 0;
     vi.resetModules();
     // Re-apply mocks since resetModules clears them
-    vi.doMock("./translate.js", () => ({ translate: vi.fn() }));
+    vi.doMock("./translate.js", () => ({ translate: vi.fn(), DEFAULT_MODEL: "configured:1" }));
+    vi.doMock("./translateReadme.js", () => ({ translateReadme: vi.fn() }));
     vi.doMock("./translateMarkdown.js", () => ({ translateMarkdown: vi.fn() }));
     vi.doMock("./translateAll.js", () => ({
       translateAll: vi.fn(),
@@ -275,6 +276,61 @@ describe("MCP tool handlers", () => {
       for (const lang of LANGUAGES) {
         expect(result.content[0].text).toContain(lang.code);
         expect(result.content[0].text).toContain(lang.name);
+      }
+    });
+  });
+
+  describe("MCP option handling", () => {
+    it("maps language names to glossary language keys", async () => {
+      const { translate } = await import("./translate.js");
+      vi.mocked(translate).mockRejectedValue(new Error("stop after options"));
+      await getToolHandler("translate")({
+        text: "OrbitToken", from: "en", to: "Japanese", glossary: { OrbitToken: "custom" },
+      });
+      expect(translate).toHaveBeenCalledWith("OrbitToken", "en", "Japanese", expect.objectContaining({
+        glossary: [{ term: "OrbitToken", translations: { ja: "custom" } }],
+      }));
+    });
+
+    it("rejects empty and partially invalid batches before calling either translator", async () => {
+      for (const tool of ["translate_all", "translate_readme"]) {
+        for (const languages of [[], ["ja", "unknown"]]) {
+          const result = await getToolHandler(tool)({ markdown: "Hello", readmePath: "README.md", languages });
+          expect(result).toMatchObject({ isError: true });
+        }
+      }
+      expect((await import("./translateAll.js")).translateAll).not.toHaveBeenCalled();
+      expect((await import("./translateReadme.js")).translateReadme).not.toHaveBeenCalled();
+    });
+
+    it("defaults only omitted targets and distinguishes total failure from partial success", async () => {
+      const { translateAll } = await import("./translateAll.js");
+      const run = getToolHandler("translate_all");
+      const failed = { status: "error", fileSuffix: "ja", error: "declined" };
+      const ok = { status: "ok", fileSuffix: "es", markdown: "Hola" };
+      const batch = vi.mocked(translateAll);
+      batch.mockResolvedValueOnce({ durationMs: 10, results: [failed, ok], succeeded: 1, failed: 1 } as Awaited<ReturnType<typeof translateAll>>);
+      const partial = await run({ markdown: "Hello" });
+      expect(partial).not.toHaveProperty("isError");
+      expect(batch.mock.calls[0][1]?.targetLangs).toEqual(["ja", "es"]);
+      batch.mockResolvedValueOnce({ durationMs: 10, results: [failed], succeeded: 0, failed: 1 } as Awaited<ReturnType<typeof translateAll>>);
+      expect(await run({ markdown: "Hello", languages: [" Japanese ", "JA"] })).toMatchObject({ isError: true });
+      expect(batch.mock.calls[1][1]?.targetLangs).toEqual(["ja"]);
+    });
+
+    it("applies configured default, tier and explicit model in increasing priority", async () => {
+      const { translateReadme } = await import("./translateReadme.js");
+      const readme = vi.mocked(translateReadme);
+      readme.mockRejectedValue(new Error("stop before disk access"));
+      for (const [options, expected] of [
+        [{}, "configured:1"],
+        [{ tier: "bulk" }, "translategemma:12b"],
+        [{ tier: "bulk", model: "custom:1" }, "custom:1"],
+      ] as const) {
+        await getToolHandler("translate_readme")({ readmePath: "README.md", languages: ["Spanish"], ...options });
+        expect(readme).toHaveBeenLastCalledWith("README.md", expect.objectContaining({
+          targetLangs: ["es"], model: expected,
+        }));
       }
     });
   });
