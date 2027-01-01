@@ -603,16 +603,35 @@ server.tool(
 
 // --- CLI flags ---
 
-const arg = process.argv[2];
-if (arg === "--version" || arg === "-V") {
-  process.stdout.write(`polyglot-mcp ${VERSION}\n`);
+const usage = [
+  "Usage: polyglot-mcp [--help | --version]",
+  "       polyglot-mcp compass [options]",
+  "",
+  "With no arguments, start the MCP server on stdin and stdout.",
+  "  -h, --help       Show this help and exit.",
+  "  -V, --version    Print the version and exit.",
+  "  compass --help   Show gateway configuration options.",
+].join("\n") + "\n";
+
+const args = process.argv.slice(2);
+const [arg] = args;
+if (arg === "compass") {
+  const res = runCompassCliArgs(args.slice(1));
+  const stream = res.exitCode === 0 ? process.stdout : process.stderr;
+  stream.write(res.message + "\n");
+  process.exit(res.exitCode);
+}
+if (args.length === 1 && (arg === "--help" || arg === "-h")) {
+  process.stdout.write(usage);
   process.exit(0);
 }
-if (arg === "compass") {
-  const res = runCompassCliArgs(process.argv.slice(3));
-  const stream = res.exitCode === 0 ? process.stdout : process.stderr;
-  stream.write(`${res.message}\n`);
-  process.exit(res.exitCode);
+if (args.length === 1 && (arg === "--version" || arg === "-V")) {
+  process.stdout.write("polyglot-mcp " + VERSION + "\n");
+  process.exit(0);
+}
+if (args.length > 0) {
+  process.stderr.write("Unrecognized arguments.\n" + usage);
+  process.exit(1);
 }
 
 // --- Start ---
