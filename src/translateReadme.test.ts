@@ -170,4 +170,64 @@ describe("translateReadme", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("d90945e6: preserves already-linked sibling translations in source and written READMEs on partial runs", async () => {
+    const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "polyglot-partial-"));
+    try {
+      const sourceWithExistingNav = [
+        '<p align="center">',
+        '  <a href="README.md" lang="en">English</a> | <a href="README.ja.md" lang="ja">日本語</a> | <a href="README.fr.md" lang="fr">Français</a>',
+        "</p>",
+        "",
+        "# Hello",
+        "",
+        "World",
+      ].join("\n");
+      const existingFr = [
+        '<p align="center">',
+        '  <a href="README.ja.md" lang="ja">日本語</a> | <a href="README.md" lang="en">English</a>',
+        "</p>",
+        "",
+        "# Bonjour",
+        "",
+        "Monde",
+      ].join("\n");
+      // Existing verified sibling translation on disk
+      writeFileSync(join(dir, "README.fr.md"), existingFr, "utf-8");
+      vi.mocked(readFile).mockResolvedValueOnce(sourceWithExistingNav as never);
+      vi.mocked(translateAll).mockResolvedValueOnce({
+        results: [okLang("ja", "ja", "# こんにちは\n\n世界", "Japanese")],
+        succeeded: 1,
+        failed: 0,
+        durationMs: 100,
+      });
+
+      const result = await translateReadme(join(dir, "README.md"), {
+        targetLangs: ["ja"],
+        navBar: true,
+      });
+
+      expect(result.succeeded).toBe(1);
+      const jaWrite = vi
+        .mocked(writeFile)
+        .mock.calls.find((c) => String(c[0]).endsWith("README.ja.md"));
+      expect(jaWrite).toBeDefined();
+      expect(String(jaWrite![1])).toContain('<a href="README.md" lang="en">English</a>');
+      expect(String(jaWrite![1])).toContain('<a href="README.fr.md" lang="fr">Français</a>');
+
+      // Source nav bar keeps English + ja + fr (never drops fr!)
+      const srcWrite = vi
+        .mocked(writeFile)
+        .mock.calls.find((c) => String(c[0]).endsWith("README.md"));
+      const finalSource = srcWrite ? String(srcWrite[1]) : sourceWithExistingNav;
+      expect(finalSource).toContain('<a href="README.md" lang="en">English</a>');
+      expect(finalSource).toContain('<a href="README.ja.md" lang="ja">日本語</a>');
+      expect(finalSource).toContain('<a href="README.fr.md" lang="fr">Français</a>');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

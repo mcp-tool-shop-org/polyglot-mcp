@@ -716,7 +716,9 @@ export function checkSourceNavBar(
 
 /**
  * Build a language nav bar HTML block.
- * For translated READMEs, replaces the self-link with "English" pointing to README.md.
+ * For the source README (`currentLangCode` omitted), prepends an "English" link
+ * matching scripts/translate-all.mjs; for translated READMEs, replaces the
+ * self-link with "English" pointing to README.md.
  */
 export function buildNavBar(
   languages: TargetLanguage[],
@@ -733,6 +735,9 @@ export function buildNavBar(
       }
       return `<a href="${file}" lang="${bcp47}">${lang.label}</a>`;
     });
+  if (currentLangCode === undefined && links.length > 0) {
+    links.unshift(`<a href="README.md" lang="en">English</a>`);
+  }
   return `<p align="center">\n  ${links.join(" | ")}\n</p>`;
 }
 
@@ -761,11 +766,14 @@ export async function translateAll(
   const concurrency = Math.min(3, Math.max(1, options.concurrency ?? 2));
   const addNavBar = options.navBar !== false;
 
-  // Resolve target languages
+  // Resolve target languages (normalize underscores e.g. pt_BR -> pt-br)
   let targets = TRANSLATE_ALL_LANGUAGES;
   if (options.targetLangs && options.targetLangs.length > 0) {
-    const codes = new Set(options.targetLangs.map((c) => c.toLowerCase()));
-    targets = TRANSLATE_ALL_LANGUAGES.filter((l) => codes.has(l.code));
+    const keys = new Set(options.targetLangs.map((c) => c.trim().toLowerCase().replace(/_/g, "-")));
+    targets = TRANSLATE_ALL_LANGUAGES.filter((l) =>
+      keys.has(l.code.toLowerCase()) ||
+      (l.file !== undefined && keys.has(l.file.toLowerCase()))
+    );
   }
 
   const start = Date.now();

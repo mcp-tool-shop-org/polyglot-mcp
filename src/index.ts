@@ -23,7 +23,7 @@ import {
 } from "./colab.js";
 import { VERSION } from "./version.js";
 import { runCompassCliArgs } from "./compass.js";
-import { friendlyError } from "./errors.js";
+import { friendlyError, PolyglotError } from "./errors.js";
 import { formatLostSpans, untranslatedBlockText, type LostSpan, type UntranslatedSegment } from "./survival.js";
 
 export {
@@ -299,15 +299,23 @@ server.tool(
 );
 
 // Only an omitted list means "all". Reject a bad batch before any model or file I/O.
+const BATCH_LANGUAGE_LIST = TRANSLATE_ALL_LANGUAGES.map((l) => l.file ?? l.code).join(", ");
+
 function batchTargets(languages?: string[]): string[] {
   if (!languages) return TRANSLATE_ALL_LANGUAGES.map((lang) => lang.code);
   if (!languages.length) throw new Error("Specify at least one target language.");
   const codes = languages.map((language) => {
-    const key = language.trim().toLowerCase();
+    const key = language.trim().toLowerCase().replace(/_/g, "-");
     const target = TRANSLATE_ALL_LANGUAGES.find((lang) =>
       [lang.code, lang.name, lang.file].some((alias) => alias?.toLowerCase() === key)
     );
-    if (!target) throw new Error('Unsupported batch target language "' + language + '".');
+    if (!target) {
+      throw new PolyglotError({
+        code: "UNSUPPORTED_LANGUAGE",
+        message: `Unsupported batch target language "${language}".`,
+        hint: `Supported batch languages (${TRANSLATE_ALL_LANGUAGES.length}): ${BATCH_LANGUAGE_LIST}. Use codes (e.g. "ja", "pt-BR") or names (e.g. "Japanese").`,
+      });
+    }
     return target.code;
   });
   return [...new Set(codes)];
