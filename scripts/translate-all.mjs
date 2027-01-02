@@ -67,6 +67,7 @@ import {
   upsertSourceShaMarker,
   verifyTranslatedFile,
 } from "../dist/translateAll.js";
+import { Semaphore } from "../dist/semaphore.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -439,13 +440,21 @@ function finishLang(lang, langStart, receipt) {
   return { lang: lang.code, name: lang.name, status: "ok", time: elapsed, file: outputFile };
 }
 
-// Run translations in parallel batches with semaphore
-for (let i = 0; i < LANGUAGES.length; i += concurrency) {
-  const batch = LANGUAGES.slice(i, i + concurrency);
-  const batchResults = await Promise.all(batch.map((lang) => translateLang(lang)));
-  for (const r of batchResults) {
-    results.push(r);
-  }
+// Run translations through a Semaphore worker pool so fast languages release
+// their concurrency slot immediately without waiting on wave barriers.
+const sem = new Semaphore(concurrency);
+const allResults = await Promise.all(
+  LANGUAGES.map(async (lang) => {
+    const release = await sem.acquire();
+    try {
+      return await translateLang(lang);
+    } finally {
+      release();
+    }
+  }),
+);
+for (const r of allResults) {
+  results.push(r);
 }
 
 // Verify every target language's README.<lang>.md on disk (polyglot-mcp#65).
@@ -534,10 +543,11 @@ failed = results.filter(
 if (!noNavBar) {
   const navBarLangs = ALL_LANGUAGES.filter((lang) => navBarLangCodes.has(lang.code));
   if (navBarLangs.length > 0) {
-    // Build nav bar HTML
+    // Build nav bar HTML with BCP 47 lang attributes on every anchor (WCAG 3.1.2)
     const links = navBarLangs.map((lang) => {
-      const file = `README.${lang.file ?? lang.code}.md`;
-      return `<a href="${file}">${lang.label}</a>`;
+      const bcp47 = lang.file ?? lang.code;
+      const file = `README.${bcp47}.md`;
+      return `<a href="${file}" lang="${bcp47}">${lang.label}</a>`;
     });
 
     /**
@@ -593,14 +603,15 @@ if (!noNavBar) {
         // out their own self-link (see the else branch); the source has no
         // self-link to swap, so it is prepended explicitly.
         thisNav = `<p align="center">
-  <a href="README.md">English</a> | ${links.join(" | ")}
+  <a href="README.md" lang="en">English</a> | ${links.join(" | ")}
 </p>`;
       } else {
         const thisFile = basename(filePath);
         const thisLinks = navBarLangs.map((lang) => {
-          const file = `README.${lang.file ?? lang.code}.md`;
-          if (file === thisFile) return `<a href="README.md">English</a>`;
-          return `<a href="${file}">${lang.label}</a>`;
+          const bcp47 = lang.file ?? lang.code;
+          const file = `README.${bcp47}.md`;
+          if (file === thisFile) return `<a href="README.md" lang="en">English</a>`;
+          return `<a href="${file}" lang="${bcp47}">${lang.label}</a>`;
         });
         thisNav = `<p align="center">\n  ${thisLinks.join(" | ")}\n</p>`;
       }

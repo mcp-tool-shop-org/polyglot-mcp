@@ -102,7 +102,9 @@ describe("buildNavBar", () => {
 
   it("replaces self-link with English link", () => {
     const nav = buildNavBar(langs, new Set(["ja", "es", "fr"]), "ja");
-    expect(nav).toContain('href="README.md">English</a>');
+    expect(nav).toContain('<a href="README.md" lang="en">English</a>');
+    expect(nav).toContain('<a href="README.es.md" lang="es">Español</a>');
+    expect(nav).toContain('<a href="README.fr.md" lang="fr">Français</a>');
     expect(nav).not.toContain('href="README.ja.md"');
   });
 });
@@ -286,7 +288,7 @@ describe("translateAll", () => {
     for (const r of result.results) {
       if (r.status === "ok") {
         expect(r.markdown).toContain('<p align="center">');
-        expect(r.markdown).toContain('href="README.md">English</a>');
+        expect(r.markdown).toContain('<a href="README.md" lang="en">English</a>');
       }
     }
   });

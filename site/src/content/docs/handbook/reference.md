@@ -33,8 +33,8 @@ Language resolution is case-insensitive and accepts both codes (`en`, `ja`, `zh-
 
 ## Architecture
 
-```
-MCP Client (Claude Code, etc.)
+<figure>
+<pre aria-hidden="true"><code>MCP Client (Claude Code, etc.)
       |
       |  MCP protocol (stdio)
       v
@@ -51,7 +51,7 @@ MCP Client (Claude Code, etc.)
 +--------------------+
 | translateAll.ts    |  Multi-language orchestrator with nav bar injection
 +--------------------+
-| translateReadme.ts |  README file translation -- writes README.<lang>.md
+| translateReadme.ts |  README file translation -- writes README.&lt;lang&gt;.md
 +--------------------+
 |  semaphore.ts      |  Counting semaphore for GPU-safe concurrency
 +--------------------+
@@ -72,8 +72,9 @@ MCP Client (Claude Code, etc.)
       |
       |  HTTP (localhost:11434, or OLLAMA_HOST)
       v
-   Ollama + TranslateGemma (GPU)
-```
+   Ollama + TranslateGemma (GPU)</code></pre>
+<figcaption>Architecture flow: an MCP client communicates over stdio with <code>index.ts</code> (exposing <code>translate</code>, <code>translate_markdown</code>, <code>translate_all</code>, <code>translate_readme</code>, <code>list_languages</code>, and <code>check_status</code>), which coordinates <code>translate.ts</code>, <code>translateMarkdown.ts</code>, <code>codeSpans.ts</code>, <code>translateAll.ts</code>, <code>translateReadme.ts</code>, <code>semaphore.ts</code>, <code>validate.ts</code>, <code>ollama.ts</code>, <code>cache.ts</code>, <code>glossary.ts</code>, <code>polish.ts</code>, <code>languages.ts</code>, and <code>errors.ts</code> before calling Ollama with TranslateGemma over HTTP.</figcaption>
+</figure>
 
 ## Environment variables
 
