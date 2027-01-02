@@ -26,6 +26,33 @@ import { runCompassCliArgs } from "./compass.js";
 import { friendlyError } from "./errors.js";
 import { formatLostSpans, untranslatedBlockText, type LostSpan, type UntranslatedSegment } from "./survival.js";
 
+export {
+  MAX_FLEET_WORKERS,
+  DEFAULT_FLEET_RECEIPT,
+  FLEET_CLI_USAGE,
+  ColabWarmWorkerPool,
+  parseFleetCliArgs,
+  parseFleetPolicy,
+  parseRepoListFile,
+  planColabWorkers,
+  resolveFleetTargets,
+  runFleetBatch,
+  runFleetCli,
+  type ColabWorkerPlan,
+  type FleetBatchOptions,
+  type FleetBatchResult,
+  type FleetCliIo,
+  type FleetPolicy,
+  type FleetRepoReceipt,
+  type FleetTarget,
+  type FleetTranslationReceipt,
+  type ParsedFleetCliArgs,
+  type PlannedColabWorker,
+  type TranslateMarkdownFn,
+  type WarmColabPool,
+  type WarmWorkerHandle,
+} from "./fleet-batch.js";
+
 const server = new McpServer({
   name: "polyglot-mcp",
   version: VERSION,

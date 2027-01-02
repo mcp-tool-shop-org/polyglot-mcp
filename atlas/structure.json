@@ -644,6 +644,13 @@
           "path": "scripts/translate-all.mjs"
         },
         {
+          "hash": "027075f0226edd672b72ffb6cb84db35a011d1b6e4002e6fbc116b876fb22628",
+          "importsFiles": [
+            "src/fleet-batch.ts"
+          ],
+          "path": "scripts/translate-fleet.mjs"
+        },
+        {
           "hash": "60c746f6f73db2336e72bc6408898d5b68ec9fa5cd93e50a8d20cc8367eeaa02",
           "importOrder": [
             "src/translate.ts",
@@ -1067,9 +1074,9 @@
       "unresolvedSites": 0
     },
     {
-      "dynamicReads": 2,
-      "dynamicSpawns": 42,
-      "dynamicSpawnsInTests": 40,
+      "dynamicReads": 3,
+      "dynamicSpawns": 43,
+      "dynamicSpawnsInTests": 41,
       "dynamicWrites": 0,
       "entryPoints": [
         "src/index.ts"
@@ -1891,6 +1898,259 @@
           "path": "src/fixtures/issue-50/slips.json"
         },
         {
+          "hash": "8c4f4b58f47ad0dacc3df86362d10a8440fb4bfaa90248e73cc5f6754d3512a2",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 14,
+              "names": [
+                {
+                  "name": "afterEach"
+                },
+                {
+                  "name": "beforeEach"
+                },
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "vi"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 15,
+              "names": [
+                {
+                  "name": "ColabExecResult",
+                  "type": true
+                },
+                {
+                  "name": "ColabExecutor",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/%40mcptoolshop/colab-compute",
+              "specifier": "@mcptoolshop/colab-compute",
+              "typeOnly": true
+            }
+          ],
+          "importOrder": [
+            "src/fleet-batch.ts",
+            "src/errors.ts",
+            "src/survival.ts",
+            "src/colab.ts",
+            "src/translateMarkdown.ts"
+          ],
+          "importsFiles": [
+            "src/colab.ts",
+            "src/errors.ts",
+            "src/fleet-batch.ts",
+            "src/survival.ts",
+            "src/translateMarkdown.ts"
+          ],
+          "names": [
+            "scripts/translate-fleet.mjs"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/%40mcptoolshop/colab-compute"
+            },
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "src/fleet-batch.test.ts",
+          "testFramework": "vitest"
+        },
+        {
+          "exports": [
+            "parseFleetCliArgs",
+            "parseFleetPolicy",
+            "parseRepoListFile",
+            "planColabWorkers",
+            "resolveFleetTargets",
+            "runFleetBatch",
+            "runFleetCli"
+          ],
+          "failurePaths": [
+            {
+              "in": "parseFleetPolicy",
+              "kind": "throw",
+              "line": 222
+            },
+            {
+              "in": "resolveTargetLanguages",
+              "kind": "throw",
+              "line": 255
+            },
+            {
+              "in": "resolveTargetLanguages",
+              "kind": "throw",
+              "line": 268
+            },
+            {
+              "in": "parseRepoListFile",
+              "kind": "throw",
+              "line": 297
+            },
+            {
+              "in": "resolveFleetTargets",
+              "kind": "throw",
+              "line": 347
+            },
+            {
+              "in": "resolveFleetTargets",
+              "kind": "throw",
+              "line": 361
+            },
+            {
+              "in": "resolveFleetTargets",
+              "kind": "throw",
+              "line": 373
+            },
+            {
+              "in": "parseCardsInput",
+              "kind": "throw",
+              "line": 404
+            },
+            {
+              "in": "parseCardsInput",
+              "kind": "throw",
+              "line": 418
+            },
+            {
+              "in": "planColabWorkers",
+              "kind": "throw",
+              "line": 443
+            },
+            {
+              "in": "warm",
+              "kind": "catch",
+              "line": 575
+            },
+            {
+              "in": "warm",
+              "kind": "throw",
+              "line": 587
+            },
+            {
+              "in": "warm",
+              "kind": "throw",
+              "line": 598
+            },
+            {
+              "in": "runOneLanguage",
+              "kind": "catch",
+              "line": 739
+            },
+            {
+              "in": "translateSingleRepo",
+              "kind": "catch",
+              "line": 883
+            },
+            {
+              "in": "readFlagValue",
+              "kind": "throw",
+              "line": 1121
+            },
+            {
+              "in": "parseFleetCliArgs",
+              "kind": "throw",
+              "line": 1180
+            },
+            {
+              "in": "parseFleetCliArgs",
+              "kind": "throw",
+              "line": 1225
+            },
+            {
+              "in": "runFleetCli",
+              "kind": "catch",
+              "line": 1277
+            }
+          ],
+          "hash": "869d4ea3a882ac0813a016ab5847656565be8826211b1ea9acb2fa8c7d27f94d",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 18,
+              "names": [
+                {
+                  "name": "COLAB_CARDS"
+                },
+                {
+                  "name": "ColabComputeError"
+                },
+                {
+                  "name": "ColabOllamaClient"
+                },
+                {
+                  "name": "ColabSessionManager"
+                },
+                {
+                  "name": "isValidCard"
+                },
+                {
+                  "name": "parseCardChain"
+                },
+                {
+                  "name": "resolveCardShape"
+                },
+                {
+                  "name": "scrubColabSecrets"
+                },
+                {
+                  "name": "CardShape",
+                  "type": true
+                },
+                {
+                  "name": "ColabCard",
+                  "type": true
+                },
+                {
+                  "name": "ColabExecutor",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/%40mcptoolshop/colab-compute",
+              "specifier": "@mcptoolshop/colab-compute",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/colab.ts",
+            "src/errors.ts",
+            "src/ollama.ts",
+            "src/pins.ts",
+            "src/protectedTerms.ts",
+            "src/semaphore.ts",
+            "src/survival.ts",
+            "src/translate.ts",
+            "src/translateAll.ts",
+            "src/translateMarkdown.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/%40mcptoolshop/colab-compute"
+            }
+          ],
+          "path": "src/fleet-batch.ts"
+        },
+        {
           "hash": "a7694106f6668a9232c9d9e67d12cf0b189ce8c2ff2d5c41cc32bf5810c09dbe",
           "importNames": [
             {
@@ -2098,32 +2358,32 @@
           "failurePaths": [
             {
               "kind": "catch",
-              "line": 161
+              "line": 188
             },
             {
               "kind": "catch",
-              "line": 260
+              "line": 287
             },
             {
               "in": "batchTargets",
               "kind": "throw",
-              "line": 277
+              "line": 304
             },
             {
               "in": "batchTargets",
               "kind": "throw",
-              "line": 283
+              "line": 310
             },
             {
               "kind": "catch",
-              "line": 375
+              "line": 402
             },
             {
               "kind": "catch",
-              "line": 489
+              "line": 516
             }
           ],
-          "hash": "ad6992f78b4b01c6a474a5f31cb807c7fd1a16772ad32ccda1bb75c561663147",
+          "hash": "8d03dbfeaee90585ad847ce18375d6e13c61c5686648f7beb00577c0f402d2d3",
           "importNames": [
             {
               "form": "import",
@@ -2186,12 +2446,14 @@
             "src/version.ts",
             "src/compass.ts",
             "src/errors.ts",
-            "src/survival.ts"
+            "src/survival.ts",
+            "src/fleet-batch.ts"
           ],
           "importsFiles": [
             "src/colab.ts",
             "src/compass.ts",
             "src/errors.ts",
+            "src/fleet-batch.ts",
             "src/languages.ts",
             "src/ollama.ts",
             "src/survival.ts",
@@ -2216,7 +2478,7 @@
             {
               "calls": [
                 {
-                  "line": 52,
+                  "line": 79,
                   "name": "untranslatedBlockText",
                   "target": {
                     "file": "src/survival.ts"
@@ -2231,7 +2493,7 @@
             {
               "calls": [
                 {
-                  "line": 59,
+                  "line": 86,
                   "name": "formatLostSpans",
                   "target": {
                     "file": "src/survival.ts"
@@ -2247,14 +2509,14 @@
               "calls": [
                 {
                   "branch": "!languages",
-                  "line": 276,
+                  "line": 303,
                   "name": "map",
                   "target": {
                     "file": "src/translateAll.ts"
                   }
                 },
                 {
-                  "line": 280,
+                  "line": 307,
                   "name": "find",
                   "target": {
                     "file": "src/translateAll.ts"
@@ -6533,11 +6795,19 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 22,
+          "reads": 25,
           "where": [
             "caller"
           ],
-          "writes": 6
+          "writes": 8
+        },
+        {
+          "reads": 6,
+          "where": [
+            "caller",
+            "cwd"
+          ],
+          "writes": 2
         },
         {
           "reads": 1,
@@ -6547,13 +6817,13 @@
           "writes": 0
         }
       ],
-      "outsideReads": 23,
-      "outsideWrites": 6,
+      "outsideReads": 32,
+      "outsideWrites": 10,
       "role": "code",
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 35,
+      "testedBy": 36,
       "unresolvedSites": 0
     }
   ],
@@ -6781,7 +7051,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 61
+          "files": 63
         }
       ],
       "readers": [],
@@ -6868,6 +7138,13 @@
           "job": "quality-gates",
           "matched": true,
           "path": "src/errors.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "quality-gates",
+          "matched": true,
+          "path": "src/fleet-batch.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -7089,7 +7366,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 43,
+      "runsCount": 44,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -7106,7 +7383,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 39,
+          "files": 40,
           "job": "quality-gates",
           "junit": true,
           "runner": "vitest",
@@ -7423,7 +7700,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 61
+          "files": 63
         }
       ],
       "readers": [],
@@ -7490,6 +7767,13 @@
           "job": "publish",
           "matched": true,
           "path": "src/errors.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "publish",
+          "matched": true,
+          "path": "src/fleet-batch.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -7711,7 +7995,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 40,
+      "runsCount": 41,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -7736,7 +8020,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 39,
+          "files": 40,
           "job": "publish",
           "runner": "vitest",
           "step": "4",
@@ -7847,7 +8131,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 22
+          "files": 23
         }
       ],
       "readers": [],
@@ -7957,7 +8241,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 21
+          "files": 22
         }
       ],
       "readers": [],
@@ -7994,8 +8278,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "7f03b92e1209a394a452dd8905ffc84d5d274a1c",
-    "tracked": 191
+    "commit": "f9fe0420d0891449d9f1af938c3d726dc01a4217",
+    "tracked": 194
   },
   "landings": [
     {
@@ -8217,6 +8501,12 @@
           "fromTests": true
         },
         {
+          "by": "src/fleet-batch.test.ts",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
           "by": "src/translateAll.test.ts",
           "call": "literal",
           "confidence": "ast",
@@ -8425,6 +8715,18 @@
         }
       ],
       "target": "scripts/translate-all.mjs",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "src/fleet-batch.test.ts",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "scripts/translate-fleet.mjs",
       "writers": []
     },
     {
@@ -8756,6 +9058,6 @@
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 39,
+  "testFiles": 40,
   "unassigned": []
 }
