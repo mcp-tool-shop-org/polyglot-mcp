@@ -26,6 +26,7 @@ vi.mock("./translateAll.js", () => ({
   TRANSLATE_ALL_LANGUAGES: [
     { code: "ja", name: "Japanese", label: "日本語" },
     { code: "es", name: "Spanish", label: "Español" },
+    { code: "pt", name: "Portuguese", label: "Português (BR)", file: "pt-BR" },
   ],
 }));
 
@@ -122,6 +123,7 @@ describe("MCP tool handlers", () => {
       TRANSLATE_ALL_LANGUAGES: [
         { code: "ja", name: "Japanese", label: "日本語" },
         { code: "es", name: "Spanish", label: "Español" },
+        { code: "pt", name: "Portuguese", label: "Português (BR)", file: "pt-BR" },
       ],
     }));
     vi.doMock("./ollama.js", () => ({
@@ -303,6 +305,51 @@ describe("MCP tool handlers", () => {
       expect((await import("./translateReadme.js")).translateReadme).not.toHaveBeenCalled();
     });
 
+    it("dfb5bc1d: normalizes underscore batch targets (pt_BR) and lists supported batch languages on error", async () => {
+      const { translateAll } = await import("./translateAll.js");
+      const { translateReadme } = await import("./translateReadme.js");
+      vi.mocked(translateAll).mockResolvedValue({
+        results: [{ lang: "pt", name: "Portuguese", status: "ok", fileSuffix: "pt-BR", markdown: "Olá", durationMs: 10 }],
+        succeeded: 1,
+        failed: 0,
+        durationMs: 10,
+      });
+      vi.mocked(translateReadme).mockResolvedValue({
+        readme: "README.md",
+        model: "configured:1",
+        languages: 1,
+        succeeded: 1,
+        failed: 0,
+        durationMs: 10,
+        outputFiles: ["README.pt-BR.md"],
+        sourceNavBarUpdated: true,
+        lostSpans: [],
+        untranslated: [],
+        results: [{ lang: "pt", name: "Portuguese", status: "ok", file: "README.pt-BR.md", durationMs: 10 }],
+      });
+
+      const okAll = await getToolHandler("translate_all")({ markdown: "Hello", languages: ["pt_BR"] });
+      expect(okAll).not.toMatchObject({ isError: true });
+      expect(translateAll).toHaveBeenCalledWith("Hello", expect.objectContaining({ targetLangs: ["pt"] }));
+
+      const okReadme = await getToolHandler("translate_readme")({ readmePath: "README.md", languages: ["PT_br"] });
+      expect(okReadme).not.toMatchObject({ isError: true });
+      expect(translateReadme).toHaveBeenCalledWith("README.md", expect.objectContaining({ targetLangs: ["pt"] }));
+
+      for (const tool of ["translate_all", "translate_readme"]) {
+        const bad = (await getToolHandler(tool)({
+          markdown: "Hello",
+          readmePath: "README.md",
+          languages: ["ko"],
+        })) as { isError?: boolean; content: Array<{ text: string }> };
+        expect(bad.isError).toBe(true);
+        const msg = bad.content[0].text;
+        expect(msg).toContain('Unsupported batch target language "ko"');
+        expect(msg).toContain("ja, es, pt-BR");
+        expect(msg).not.toContain("57 supported languages");
+      }
+    });
+
     it("defaults only omitted targets and distinguishes total failure from partial success", async () => {
       const { translateAll } = await import("./translateAll.js");
       const run = getToolHandler("translate_all");
@@ -312,7 +359,7 @@ describe("MCP tool handlers", () => {
       batch.mockResolvedValueOnce({ durationMs: 10, results: [failed, ok], succeeded: 1, failed: 1 } as Awaited<ReturnType<typeof translateAll>>);
       const partial = await run({ markdown: "Hello" });
       expect(partial).not.toHaveProperty("isError");
-      expect(batch.mock.calls[0][1]?.targetLangs).toEqual(["ja", "es"]);
+      expect(batch.mock.calls[0][1]?.targetLangs).toEqual(["ja", "es", "pt"]);
       batch.mockResolvedValueOnce({ durationMs: 10, results: [failed], succeeded: 0, failed: 1 } as Awaited<ReturnType<typeof translateAll>>);
       expect(await run({ markdown: "Hello", languages: [" Japanese ", "JA"] })).toMatchObject({ isError: true });
       expect(batch.mock.calls[1][1]?.targetLangs).toEqual(["ja"]);
