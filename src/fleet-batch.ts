@@ -937,7 +937,12 @@ export async function runFleetBatch(options: FleetBatchOptions): Promise<FleetBa
   const navBar = options.navBar !== false;
   const sourceLang = options.sourceLang ?? "en";
   const receiptPath = resolve(cwd, options.receiptPath ?? DEFAULT_FLEET_RECEIPT);
-  const shouldWriteReceipt = options.writeReceipt !== false;
+  const hasExplicitReceiptPath =
+    typeof options.receiptPath === "string" && options.receiptPath.trim().length > 0;
+  const shouldWriteReceipt =
+    options.writeReceipt !== undefined
+      ? options.writeReceipt
+      : !options.dryRun || hasExplicitReceiptPath;
 
   const colabConfig = buildEffectiveColabConfig(options, env);
   const provider: "colab" | "local" = colabConfig ? "colab" : "local";
@@ -1106,7 +1111,7 @@ export const FLEET_CLI_USAGE = [
   "  --on-untranslated <fail|warn> Untranslated prose policy (default: fail)",
   "  --receipt <path>             Receipt JSON path (default: fleet-translation-receipt.json)",
   "  --no-nav-bar                 Skip language nav bar injection",
-  "  --dry-run                    Validate inputs & emit plan/receipt with zero network calls",
+  "  --dry-run                    Validate inputs & emit plan JSON to stdout (writes receipt only if --receipt is set)",
   "  -h, --help                   Show this help and exit 0",
 ].join("\n");
 

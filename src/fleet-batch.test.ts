@@ -625,7 +625,7 @@ describe("CLI parsing, --dry-run, and scripts/translate-fleet.mjs", () => {
     expect(() => parseFleetCliArgs(["--from-file"])).toThrow(PolyglotError);
   });
 
-  it("runs --dry-run via runFleetCli with zero network/Colab/Ollama calls and writes plan receipt", async () => {
+  it("runs --dry-run via runFleetCli with zero network/Colab/Ollama calls and skips default receipt write unless --receipt is set", async () => {
     const root = makeTempDir();
     const r1 = makeFakeRepo(root, "repo-1");
     const r2 = makeFakeRepo(root, "repo-2");
@@ -662,7 +662,39 @@ describe("CLI parsing, --dry-run, and scripts/translate-fleet.mjs", () => {
     expect(parsed.targetLanguages).toEqual(["ja", "zh", "es", "fr", "hi", "it", "pt-BR"]);
     expect(parsed.workerPlan.effectiveWorkers).toBe(5);
     expect(parsed.workerPlan.cardCounts).toEqual({ L4: 3, T4: 2 });
-    expect(existsSync(join(root, DEFAULT_FLEET_RECEIPT))).toBe(true);
+    expect(existsSync(join(root, DEFAULT_FLEET_RECEIPT))).toBe(false);
+
+    // Explicit --receipt under --dry-run DOES write the receipt file
+    const explicitReceipt = join(root, "explicit-plan.json");
+    let explicitStdout = "";
+    const explicitCode = await runFleetCli(
+      ["--dry-run", "--colab", "--cards=L4,T4", "--workers=5", "--receipt", explicitReceipt, r1.repoDir],
+      { cwd: root, createColabPool, translateMarkdownFn },
+      {
+        stdout: (t) => {
+          explicitStdout += t;
+        },
+        stderr: () => {},
+      }
+    );
+    expect(explicitCode).toBe(0);
+    expect(JSON.parse(explicitStdout).dryRun).toBe(true);
+    expect(existsSync(explicitReceipt)).toBe(true);
+
+    // Programmatic writeReceipt: true under dryRun writes default receipt; writeReceipt: false suppresses even explicit receiptPath
+    const forcedDir = makeTempDir();
+    await runFleetBatch({ inputs: [r1.repoDir], cwd: forcedDir, dryRun: true, writeReceipt: true });
+    expect(existsSync(join(forcedDir, DEFAULT_FLEET_RECEIPT))).toBe(true);
+
+    const suppressedPath = join(forcedDir, "suppressed.json");
+    await runFleetBatch({
+      inputs: [r1.repoDir],
+      cwd: forcedDir,
+      dryRun: true,
+      receiptPath: suppressedPath,
+      writeReceipt: false,
+    });
+    expect(existsSync(suppressedPath)).toBe(false);
   });
 
   it("handles --help and error exit codes cleanly in runFleetCli", async () => {
@@ -722,6 +754,28 @@ describe("CLI parsing, --dry-run, and scripts/translate-fleet.mjs", () => {
     expect(receipt.dryRun).toBe(true);
     expect(receipt.workerPlan.cardCounts).toEqual({ L4: 3, T4: 2 });
     expect(existsSync(receiptPath)).toBe(true);
+
+    // Without --receipt, scripts/translate-fleet.mjs --dry-run must leave CWD clean
+    const cleanCwd = makeTempDir();
+    const childDefault = spawn(
+      process.execPath,
+      [scriptPath, "--dry-run", "--colab", "--cards=L4,T4", "--workers=5", r1.repoDir],
+      { cwd: cleanCwd, timeout: 15_000 }
+    );
+    let defaultOut = "";
+    let defaultErr = "";
+    childDefault.stdout.setEncoding("utf8").on("data", (c) => {
+      defaultOut += c;
+    });
+    childDefault.stderr.setEncoding("utf8").on("data", (c) => {
+      defaultErr += c;
+    });
+    const [defaultStatus, defaultSignal] = await once(childDefault, "close");
+    expect(defaultSignal).toBeNull();
+    expect(defaultStatus).toBe(0);
+    expect(defaultErr).toBe("");
+    expect(JSON.parse(defaultOut).dryRun).toBe(true);
+    expect(existsSync(join(cleanCwd, DEFAULT_FLEET_RECEIPT))).toBe(false);
   });
 
   it("handles --languages, --no-nav-bar, array card specs, and validation errors", async () => {
