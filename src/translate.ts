@@ -219,22 +219,42 @@ async function resolveSetup(
   const client: TranslateOllamaLike =
     options.client ?? (colabConfig ? getSharedColabClient(colabConfig) : new OllamaClient(options.ollamaUrl));
 
-  if (!(await client.ensureRunning())) {
-    throw new PolyglotError({
-      code: "OLLAMA_UNAVAILABLE",
-      message: "Could not start Ollama.",
-      hint: "Install it from https://ollama.com then try again.",
-      retryable: true,
-    });
-  }
+  if (client.ensureReady) {
+    const readiness = await client.ensureReady(model);
+    if (readiness === "ollama_unavailable") {
+      throw new PolyglotError({
+        code: "OLLAMA_UNAVAILABLE",
+        message: "Could not start Ollama.",
+        hint: "Install it from https://ollama.com then try again.",
+        retryable: true,
+      });
+    }
+    if (readiness === "model_pull_failed") {
+      throw new PolyglotError({
+        code: "MODEL_PULL_FAILED",
+        message: `Could not pull model "${model}".`,
+        hint: `Run manually: ollama pull ${model}`,
+        retryable: true,
+      });
+    }
+  } else {
+    if (!(await client.ensureRunning())) {
+      throw new PolyglotError({
+        code: "OLLAMA_UNAVAILABLE",
+        message: "Could not start Ollama.",
+        hint: "Install it from https://ollama.com then try again.",
+        retryable: true,
+      });
+    }
 
-  if (!(await client.ensureModel(model))) {
-    throw new PolyglotError({
-      code: "MODEL_PULL_FAILED",
-      message: `Could not pull model "${model}".`,
-      hint: `Run manually: ollama pull ${model}`,
-      retryable: true,
-    });
+    if (!(await client.ensureModel(model))) {
+      throw new PolyglotError({
+        code: "MODEL_PULL_FAILED",
+        message: `Could not pull model "${model}".`,
+        hint: `Run manually: ollama pull ${model}`,
+        retryable: true,
+      });
+    }
   }
 
   const glossaryEntries = resolveGlossaryEntries(options);

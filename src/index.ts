@@ -10,11 +10,11 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import type { ServerNotification } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { basename } from "node:path";
-import { translate } from "./translate.js";
+import { translate, DEFAULT_MODEL } from "./translate.js";
 import { translateMarkdown } from "./translateMarkdown.js";
 import { translateAll, TRANSLATE_ALL_LANGUAGES } from "./translateAll.js";
 import { translateReadme } from "./translateReadme.js";
-import { LANGUAGES } from "./languages.js";
+import { LANGUAGES, resolveLanguage } from "./languages.js";
 import { OllamaClient } from "./ollama.js";
 import {
   getSharedColabClient,
@@ -23,8 +23,35 @@ import {
 } from "./colab.js";
 import { VERSION } from "./version.js";
 import { runCompassCliArgs } from "./compass.js";
-import { friendlyError } from "./errors.js";
+import { friendlyError, PolyglotError } from "./errors.js";
 import { formatLostSpans, untranslatedBlockText, type LostSpan, type UntranslatedSegment } from "./survival.js";
+
+export {
+  MAX_FLEET_WORKERS,
+  DEFAULT_FLEET_RECEIPT,
+  FLEET_CLI_USAGE,
+  ColabWarmWorkerPool,
+  parseFleetCliArgs,
+  parseFleetPolicy,
+  parseRepoListFile,
+  planColabWorkers,
+  resolveFleetTargets,
+  runFleetBatch,
+  runFleetCli,
+  type ColabWorkerPlan,
+  type FleetBatchOptions,
+  type FleetBatchResult,
+  type FleetCliIo,
+  type FleetPolicy,
+  type FleetRepoReceipt,
+  type FleetTarget,
+  type FleetTranslationReceipt,
+  type ParsedFleetCliArgs,
+  type PlannedColabWorker,
+  type TranslateMarkdownFn,
+  type WarmColabPool,
+  type WarmWorkerHandle,
+} from "./fleet-batch.js";
 
 const server = new McpServer({
   name: "polyglot-mcp",
@@ -130,10 +157,11 @@ server.tool(
       report(0, 1, "Starting translation…");
 
       // Convert flat glossary to GlossaryEntry format
+      const targetCode = resolveLanguage(to)?.code ?? to;
       const customGlossary = glossary
         ? Object.entries(glossary).map(([term, translation]) => ({
             term,
-            translations: { [to.split("-")[0].toLowerCase()]: translation },
+            translations: { [targetCode.split("-")[0].toLowerCase()]: translation },
           }))
         : undefined;
 
@@ -270,6 +298,29 @@ server.tool(
   }
 );
 
+// Only an omitted list means "all". Reject a bad batch before any model or file I/O.
+const BATCH_LANGUAGE_LIST = TRANSLATE_ALL_LANGUAGES.map((l) => l.file ?? l.code).join(", ");
+
+function batchTargets(languages?: string[]): string[] {
+  if (!languages) return TRANSLATE_ALL_LANGUAGES.map((lang) => lang.code);
+  if (!languages.length) throw new Error("Specify at least one target language.");
+  const codes = languages.map((language) => {
+    const key = language.trim().toLowerCase().replace(/_/g, "-");
+    const target = TRANSLATE_ALL_LANGUAGES.find((lang) =>
+      [lang.code, lang.name, lang.file].some((alias) => alias?.toLowerCase() === key)
+    );
+    if (!target) {
+      throw new PolyglotError({
+        code: "UNSUPPORTED_LANGUAGE",
+        message: `Unsupported batch target language "${language}".`,
+        hint: `Supported batch languages (${TRANSLATE_ALL_LANGUAGES.length}): ${BATCH_LANGUAGE_LIST}. Use codes (e.g. "ja", "pt-BR") or names (e.g. "Japanese").`,
+      });
+    }
+    return target.code;
+  });
+  return [...new Set(codes)];
+}
+
 server.tool(
   "translate_all",
   "Translate markdown content into multiple languages at once (default: 7 languages — Japanese, Chinese, Spanish, French, Hindi, Italian, Portuguese). Runs translations concurrently with GPU-safe semaphore limiting. Returns translated content for each language with optional nav bar injection.",
@@ -311,12 +362,12 @@ server.tool(
   async ({ markdown, from, languages, model, concurrency, navBar, onLostSpan, onUntranslated }, extra) => {
     try {
       const { report } = makeProgress(extra as Extra);
-      const targetLangs = languages ?? TRANSLATE_ALL_LANGUAGES.map((l) => l.code);
+      const targetLangs = batchTargets(languages);
       report(0, targetLangs.length, "Starting multi-language translation…");
 
       const result = await translateAll(markdown, {
         sourceLang: from ?? "en",
-        targetLangs: languages,
+        targetLangs,
         model,
         concurrency,
         navBar,
@@ -355,7 +406,7 @@ server.tool(
       const untranslated = result.results.flatMap((r) => r.untranslated ?? []);
       if (untranslated.length > 0) content.push(untranslatedBlock(untranslated));
 
-      return { content };
+      return { content, ...(result.succeeded === 0 ? { isError: true } : {}) };
     } catch (err) {
       return {
         content: [
@@ -388,7 +439,7 @@ server.tool(
       .enum(["quality", "bulk", "draft"])
       .optional()
       .describe(
-        'Model tier (default "quality"): "quality" = translategemma:27b (best, slower), "bulk" = translategemma:12b (faster — use for many files / bulk runs), "draft" = translategemma:2b (fastest, lowest quality). Ignored when `model` is set.'
+        'Model tier (overrides the configured model default): "quality" = translategemma:27b (best, slower), "bulk" = translategemma:12b (faster — use for many files / bulk runs), "draft" = translategemma:2b (fastest, lowest quality). Ignored when `model` is set.'
       ),
     model: z
       .string()
@@ -427,13 +478,15 @@ server.tool(
   async ({ readmePath, tier, model, languages, concurrency, navBar, onLostSpan, onUntranslated }, extra) => {
     try {
       const { report } = makeProgress(extra as Extra);
-      const resolvedModel = model ?? TIER_MODELS[tier ?? "quality"];
-      const total = languages?.length ?? TRANSLATE_ALL_LANGUAGES.length;
+      const resolvedModel = model ??
+        (tier ? TIER_MODELS[tier] : loadPolyglotColabConfig()?.defaultModel ?? DEFAULT_MODEL);
+      const targetLangs = batchTargets(languages);
+      const total = targetLangs.length;
       report(0, total, `Translating ${basename(readmePath)} with ${resolvedModel}…`);
 
       const result = await translateReadme(readmePath, {
         model: resolvedModel,
-        targetLangs: languages,
+        targetLangs,
         concurrency,
         navBar,
         onLostSpan: onLostSpan ?? "report",

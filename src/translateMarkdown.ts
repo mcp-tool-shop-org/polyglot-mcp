@@ -12,6 +12,8 @@
 
 import GithubSlugger from "github-slugger";
 import { translateBatch, type TranslateBatchOptions, type BatchItem } from "./translate.js";
+import { OllamaClient } from "./ollama.js";
+import { getSharedColabClient, loadPolyglotColabConfig } from "./colab.js";
 import { resolveLanguage } from "./languages.js";
 import { validateTranslation } from "./validate.js";
 import { PLACEHOLDER_PATTERN, codeSpansMatch, diffCandidateSpans, extractCodeSpans, maskCodeSpans, restoreCodeSpans, strayBacktickCount, type SpanDiff } from "./codeSpans.js";
@@ -1473,6 +1475,10 @@ export async function translateMarkdown(
       }
     }
 
+    const colabConfig = !options.client && !options.ollamaUrl ? loadPolyglotColabConfig() : null;
+    const sharedClient =
+      options.client ?? (colabConfig ? getSharedColabClient(colabConfig) : new OllamaClient(options.ollamaUrl));
+
     uniqueTranslations = new Array(uniqueItems.length).fill("");
     const resultDetails: Array<{ via: "single" | "batch" | "fallback"; truncated?: boolean } | undefined> = new Array(
       uniqueItems.length,
@@ -1482,7 +1488,7 @@ export async function translateMarkdown(
         model: options.model,
         temperature: options.temperature,
         ollamaUrl: options.ollamaUrl,
-        client: options.client,
+        client: sharedClient,
         glossary: options.glossary,
         softwareGlossary: options.softwareGlossary,
         polish: options.polish,
@@ -1514,7 +1520,7 @@ export async function translateMarkdown(
       model: options.model,
       temperature: options.temperature,
       ollamaUrl: options.ollamaUrl,
-      client: options.client,
+      client: sharedClient,
       glossary: options.glossary,
       softwareGlossary: options.softwareGlossary,
       polish: options.polish,

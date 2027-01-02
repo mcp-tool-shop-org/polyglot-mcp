@@ -16,52 +16,68 @@
       "kind": "part",
       "name": "src",
       "partLabel": "src"
+    },
+    {
+      "doors": 2,
+      "importedBy": [],
+      "importedByTests": [],
+      "kind": "part",
+      "name": "site",
+      "partLabel": "site"
     }
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
+      "added": 3,
       "assigned": 0,
-      "changed": 8,
+      "changed": 1,
       "moved": 0,
-      "parts": 4,
+      "parts": 2,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "CI now also runs src/compass.test.ts.",
+        "sentence": "CI now also runs src/fleet-batch.test.ts.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "src/compass.test.ts"
+          "src/fleet-batch.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "Publish to npm now also runs src/compass.test.ts.",
+        "sentence": "Publish to npm now also runs src/fleet-batch.test.ts.",
         "subjects": [
           ".github/workflows/publish.yml",
-          "src/compass.test.ts"
+          "src/fleet-batch.test.ts"
         ]
       },
       {
-        "kind": "door",
-        "sentence": "@mcptoolshop/polyglot-mcp now also runs src/compass.ts.",
+        "kind": "landing",
+        "sentence": "README.pt-BR.md is now also read by src/fleet-batch.test.ts.",
         "subjects": [
-          "package.json",
-          "src/compass.ts"
+          "README.pt-BR.md",
+          "src/fleet-batch.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "scripts/translate-fleet.mjs is now read by src/fleet-batch.test.ts.",
+        "subjects": [
+          "scripts/translate-fleet.mjs",
+          "src/fleet-batch.test.ts"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "2 files added and 8 changed content, across 4 parts.",
+        "sentence": "3 files added and 1 changed content, across 2 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "121fb9aece24752debbbce8d06484f87a8718d1d",
-      "generatedAt": "2026-12-11T13:22:31.455Z"
+      "commit": "7f03b92e1209a394a452dd8905ffc84d5d274a1c",
+      "generatedAt": "2027-01-02T01:42:37.017Z"
     },
     "unchanged": false
   },
@@ -99,7 +115,7 @@
     {
       "a": "scripts/translate-all.mjs",
       "b": "scripts/translate-readme.mjs",
-      "either": 12,
+      "either": 13,
       "partLabels": [
         "scripts",
         "scripts"
@@ -112,8 +128,23 @@
       "shared": 7
     },
     {
-      "a": "src/pinCorrections.ts",
-      "b": "src/survival.test.ts",
+      "a": "scripts/translate-all.mjs",
+      "b": "src/translateAll.ts",
+      "either": 12,
+      "partLabels": [
+        "scripts",
+        "src"
+      ],
+      "parts": [
+        "scripts",
+        "src"
+      ],
+      "relation": "a-imports-b",
+      "shared": 6
+    },
+    {
+      "a": "src/ollama.ts",
+      "b": "src/translate.ts",
       "either": 8,
       "partLabels": [
         "src",
@@ -128,13 +159,14 @@
     }
   ],
   "changesTogetherNote": [
+    "1 file changed together with its own test, as expected.",
     "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
     "Window: 180 days; a pair counts from 3 shared commits, since 2 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
-  "changesTogetherWithTests": 0,
-  "commit": "b57a285012a9619711dc55ca870f32f9a9ccb380",
+  "changesTogetherWithTests": 1,
+  "commit": "f9fe0420d0891449d9f1af938c3d726dc01a4217",
   "defaultBranch": "main",
-  "derived": "8 parts, mostly TypeScript (62 files), JavaScript (5), Python (4), CSS (2), shell (2) and Astro (1). Work enters through 6 doors; CI, Deploy site to GitHub Pages, Publish to npm, @mcptoolshop/polyglot-mcp and polyglot-mcp each reach 1 part, and CI is followed because it comes first by name. It publishes to npm. It deploys a site to GitHub Pages. People run polyglot-mcp. People import @mcptoolshop/polyglot-mcp.",
+  "derived": "8 parts, mostly TypeScript (67 files), JavaScript (7), Python (4), Astro (2), CSS (2) and shell (2). Work enters through 6 doors; the busiest is CI, which reaches 2 parts. It publishes to npm. It deploys a site to GitHub Pages. People run polyglot-mcp. People import @mcptoolshop/polyglot-mcp.",
   "doors": [
     {
       "builds": [
@@ -150,19 +182,29 @@
       "pushes": false,
       "reach": [
         {
+          "boundary": "site",
+          "depth": 0,
+          "files": 8
+        },
+        {
           "boundary": "src",
           "depth": 0,
-          "files": 59
+          "files": 63
         }
       ],
       "runs": [
+        "site/check-site.mjs",
+        "site/astro.config.mjs",
+        "site/src/",
         "src/cache.concurrency.test.ts",
         "src/cache.test.ts",
+        "src/cli.test.ts",
         "src/codeSpans.test.ts",
         "src/colab.test.ts",
         "src/colabLane.test.ts",
         "src/compass.test.ts",
         "src/errors.test.ts",
+        "src/fleet-batch.test.ts",
         "src/fuzz.test.ts",
         "src/glossary.test.ts",
         "src/index.test.ts",
@@ -170,6 +212,7 @@
         "src/languages.test.ts",
         "src/numCtx.test.ts",
         "src/ollama.test.ts",
+        "src/perf-and-a11y.test.ts",
         "src/pins.test.ts",
         "src/polish.test.ts",
         "src/protectedTerms.test.ts",
@@ -194,8 +237,8 @@
         "src/validate.test.ts",
         "src/version.test.ts"
       ],
-      "runsCount": 37,
-      "runsMore": 34,
+      "runsCount": 43,
+      "runsMore": 40,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -219,7 +262,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 5
+          "files": 7
         }
       ],
       "runs": [
@@ -254,17 +297,19 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 59
+          "files": 63
         }
       ],
       "runs": [
         "src/cache.concurrency.test.ts",
         "src/cache.test.ts",
+        "src/cli.test.ts",
         "src/codeSpans.test.ts",
         "src/colab.test.ts",
         "src/colabLane.test.ts",
         "src/compass.test.ts",
         "src/errors.test.ts",
+        "src/fleet-batch.test.ts",
         "src/fuzz.test.ts",
         "src/glossary.test.ts",
         "src/index.test.ts",
@@ -272,6 +317,7 @@
         "src/languages.test.ts",
         "src/numCtx.test.ts",
         "src/ollama.test.ts",
+        "src/perf-and-a11y.test.ts",
         "src/pins.test.ts",
         "src/polish.test.ts",
         "src/protectedTerms.test.ts",
@@ -296,8 +342,8 @@
         "src/validate.test.ts",
         "src/version.test.ts"
       ],
-      "runsCount": 37,
-      "runsMore": 34,
+      "runsCount": 40,
+      "runsMore": 37,
       "sends": [
         "publishes to npm"
       ],
@@ -344,7 +390,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 22
+          "files": 23
         }
       ],
       "runs": [
@@ -387,7 +433,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 21
+          "files": 22
         }
       ],
       "runs": [
@@ -406,12 +452,13 @@
   "edges": [],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-13T21:33:02.519Z",
+  "generatedAt": "2027-01-02T03:41:12.360Z",
   "limits": [
-    "6 writes and 17 reads use paths built at run time and are not named here.",
-    "12 writes and 27 reads go to a path their caller passes, not to this repository.",
+    "6 writes and 18 reads use paths built at run time and are not named here.",
+    "15 writes and 35 reads go to a path their caller passes, not to this repository.",
+    "2 writes and 6 reads go to the directory the command is run in or a path their caller passes, not to this repository.",
     "1 read goes to the directory the command is run in (LICENSE), not to this repository.",
-    "37 commands are built at run time and not followed, 35 of them in tests.",
+    "43 commands are built at run time and not followed, 41 of them in tests.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",
@@ -462,11 +509,11 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 37,
+  "testFiles": 40,
   "testedBy": {
     "scripts": 3,
     "site": 0,
-    "src": 34
+    "src": 36
   },
   "testedCodeParts": 3,
   "unnamedWrites": 6,

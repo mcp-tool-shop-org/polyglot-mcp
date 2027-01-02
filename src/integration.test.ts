@@ -11,7 +11,9 @@ import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SERVER_PATH = resolve(__dirname, "../dist/index.js");
@@ -30,10 +32,10 @@ class StdioMcpClient {
   >();
   private ready: Promise<void>;
 
-  constructor(serverPath: string) {
+  constructor(serverPath: string, env: NodeJS.ProcessEnv = {}) {
     this.process = spawn("node", [serverPath], {
       stdio: ["pipe", "pipe", "pipe"],
-      env: { ...process.env },
+      env: { ...process.env, ...env },
     });
 
     this.process.stdout!.on("data", (chunk: Buffer) => {
@@ -198,3 +200,67 @@ describe("MCP integration (stdio)", () => {
     expect(result.content[0].text).toContain("Japanese");
   }, 10_000);
 });
+
+it("preserves MCP translation options and reports invalid or failed batches", async () => {
+  const calls: Array<{ model: string; prompt: string }> = [];
+  const models = ["fixture:1", "translategemma:12b", "explicit:1"].map((name) => ({ name }));
+  const endpoint = createServer(async (req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    if (req.url === "/api/tags") {
+      res.end(JSON.stringify({ models }));
+      return;
+    }
+    if (req.url === "/api/generate") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      calls.push(JSON.parse(body));
+    }
+    res.writeHead(400);
+    res.end(JSON.stringify({ error: "fixture rejected generation" }));
+  });
+  await new Promise<void>((done) => endpoint.listen(0, "127.0.0.1", done));
+  const address = endpoint.address();
+  if (!address || typeof address === "string") throw new Error("Missing fixture port");
+  const dir = mkdtempSync(resolve(tmpdir(), "polyglot-mcp-"));
+  const readmePath = resolve(dir, "README.md");
+  const markdown = "The OrbitToken feature is available to everyone in this release.";
+  const client = new StdioMcpClient(SERVER_PATH, {
+    POLYGLOT_PROVIDER: "ollama", POLYGLOT_COLAB_ENABLED: "false", POLYGLOT_MODEL: "fixture:1",
+    OLLAMA_HOST: "http://127.0.0.1:" + address.port, OLLAMA_API_KEY: "",
+  });
+  try {
+    for (const languages of [[], ["ja", "invalid"]]) {
+      for (const tool of ["translate_all", "translate_readme"]) {
+        const result = await client.callTool(tool, { languages, markdown, readmePath });
+        expect(result.isError).toBe(true);
+        expect(result.content[0].text).toMatch(/target language/i);
+      }
+    }
+    expect(calls).toHaveLength(0);
+    await client.callTool("translate", {
+      text: markdown, from: "English", to: "Japanese", glossary: { OrbitToken: "fixtureGlossary" },
+    });
+    expect(calls[0].prompt).toContain("fixtureGlossary");
+    calls.length = 0;
+    const failed = await client.callTool("translate_all", { markdown, languages: ["pt-BR", "pt"] });
+    expect(failed.isError).toBe(true);
+    expect(failed.content.map((entry) => entry.text).join(" ")).toContain("0 succeeded | 1 failed");
+    writeFileSync(readmePath, markdown);
+    for (const [options, expected] of [
+      [{}, "fixture:1"],
+      [{ tier: "bulk" }, "translategemma:12b"],
+      [{ tier: "bulk", model: "explicit:1" }, "explicit:1"],
+    ] as const) {
+      calls.length = 0;
+      const result = await client.callTool("translate_readme", {
+        readmePath, languages: [" Japanese "], navBar: false, ...options,
+      });
+      expect(result.isError).toBe(true);
+      expect(calls.map((call) => call.model)).toContain(expected);
+    }
+  } finally {
+    client.close();
+    endpoint.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}, 30_000);

@@ -1,0 +1,15 @@
+---
+import Head from '@astrojs/starlight/components/Head.astro';
+---
+
+<Head />
+<script>
+  import { enableScrolling } from './scrolling';
+  enableScrolling('.sl-markdown-content table');
+
+  // Starlight sets the visible platform-specific shortcut inline.
+  const trigger = document.querySelector('site-search [data-open-modal]');
+  const label = trigger?.getAttribute('aria-label');
+  const shortcut = trigger?.querySelector('kbd')?.textContent?.trim();
+  if (trigger && label && shortcut) trigger.setAttribute('aria-label', label + ' ' + shortcut);
+</script>

@@ -15,6 +15,7 @@ import {
   translateAll,
   buildNavBar,
   injectNavBar,
+  resolveNavBarLangCodes,
   TRANSLATE_ALL_LANGUAGES,
 } from "./translateAll.js";
 import { DEFAULT_MODEL } from "./translate.js";
@@ -82,13 +83,6 @@ export interface TranslateReadmeResult {
   results: TranslateReadmeLanguageResult[];
 }
 
-/** Resolve which TRANSLATE_ALL_LANGUAGES entries a targetLangs filter selects. */
-function resolveTargets(targetLangs?: string[]) {
-  if (!targetLangs || targetLangs.length === 0) return TRANSLATE_ALL_LANGUAGES;
-  const codes = new Set(targetLangs.map((c) => c.toLowerCase()));
-  return TRANSLATE_ALL_LANGUAGES.filter((l) => codes.has(l.code));
-}
-
 /**
  * Translate a README FILE into the target languages and write the results to disk.
  *
@@ -118,13 +112,25 @@ export async function translateReadme(
     onUntranslated: options.onUntranslated ?? "report",
   });
 
+  const addNavBar = options.navBar !== false;
+  const succeededCodes = new Set(
+    all.results.filter((r) => r.status === "ok").map((r) => r.lang)
+  );
+  // Preserve already-linked, structurally valid sibling translations on disk during partial runs (d90945e6).
+  const navBarCodes = addNavBar && all.succeeded > 0
+    ? resolveNavBarLangCodes(dir, markdown, succeededCodes, TRANSLATE_ALL_LANGUAGES)
+    : succeededCodes;
+
   // Write each successful translation to disk; record every language's outcome.
   const results: TranslateReadmeLanguageResult[] = [];
   const outputFiles: string[] = [];
   for (const r of all.results) {
     const file = `README.${r.fileSuffix}.md`;
     if (r.status === "ok" && r.markdown !== undefined) {
-      await writeFile(resolve(dir, file), r.markdown, "utf-8");
+      const content = addNavBar
+        ? injectNavBar(r.markdown, buildNavBar(TRANSLATE_ALL_LANGUAGES, navBarCodes, r.lang))
+        : r.markdown;
+      await writeFile(resolve(dir, file), content, "utf-8");
       outputFiles.push(file);
     }
     results.push({
@@ -139,15 +145,10 @@ export async function translateReadme(
     });
   }
 
-  // Refresh the source README's nav bar (links to every successful translation).
-  const addNavBar = options.navBar !== false;
+  // Refresh the source README's nav bar (links English + every successful or kept sibling translation).
   let sourceNavBarUpdated = false;
   if (addNavBar && all.succeeded > 0) {
-    const targets = resolveTargets(options.targetLangs);
-    const succeededCodes = new Set(
-      all.results.filter((r) => r.status === "ok").map((r) => r.lang)
-    );
-    const newSource = injectNavBar(markdown, buildNavBar(targets, succeededCodes));
+    const newSource = injectNavBar(markdown, buildNavBar(TRANSLATE_ALL_LANGUAGES, navBarCodes));
     if (newSource !== markdown) {
       await writeFile(absPath, newSource, "utf-8");
       sourceNavBarUpdated = true;

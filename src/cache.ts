@@ -267,6 +267,7 @@ export function getCached(cache: TranslationCache, key: string, ttlMs: number = 
   if (!entry) return undefined;
   if (Date.now() - entry.timestamp > ttlMs) {
     delete cache.entries[key];
+    fuzzyIndices.delete(cache);
     return undefined;
   }
   return entry.translation;
@@ -282,6 +283,7 @@ export function pruneCache(cache: TranslationCache, ttlMs: number = CACHE_TTL_MS
       pruned++;
     }
   }
+  if (pruned > 0) fuzzyIndices.delete(cache);
   return pruned;
 }
 
@@ -299,6 +301,7 @@ export function clearCache(cache: TranslationCache, targetLang?: string): number
     return targetLang === undefined || lang === undefined || lang === targetLang;
   });
   for (const key of cleared) delete cache.entries[key];
+  if (cleared.length > 0) fuzzyIndices.delete(cache);
   return cleared.length;
 }
 
@@ -311,7 +314,17 @@ export function setCached(
   source?: string,
   targetLang?: string
 ): void {
-  cache.entries[key] = { translation, model, timestamp: Date.now(), source, targetLang };
+  const hadKey = Object.hasOwn(cache.entries, key);
+  const entry: CacheEntry = { translation, model, timestamp: Date.now(), source, targetLang };
+  cache.entries[key] = entry;
+  const index = fuzzyIndices.get(cache);
+  if (index) {
+    if (hadKey || index.entriesRef !== cache.entries) {
+      fuzzyIndices.delete(cache);
+    } else if (entry.source) {
+      addToFuzzyIndex(index.byKey, entry);
+    }
+  }
 }
 
 // ─── Fuzzy matching ───────────────────────────────────────────────
@@ -456,6 +469,44 @@ export function similarity(a: string, b: string): number {
  *
  * Returns `{ translation, similarity }` or undefined if nothing matches.
  */
+interface FuzzyIndex {
+  entriesRef: Record<string, CacheEntry>;
+  /** Indexed by `${model}\0${canonicalWhitespace(entry.source)}`. */
+  byKey: Map<string, CacheEntry[]>;
+}
+
+/** Lazy per-cache index keyed by (model, canonicalWhitespace(source)) for O(1) miss lookups. */
+const fuzzyIndices = new WeakMap<TranslationCache, FuzzyIndex>();
+
+function addToFuzzyIndex(byKey: Map<string, CacheEntry[]>, entry: CacheEntry): void {
+  if (!entry.source) return;
+  const bucketKey = `${entry.model}\0${canonicalWhitespace(entry.source)}`;
+  let bucket = byKey.get(bucketKey);
+  if (!bucket) {
+    bucket = [entry];
+    byKey.set(bucketKey, bucket);
+  } else {
+    bucket.push(entry);
+  }
+}
+
+function getOrBuildFuzzyIndex(cache: TranslationCache): FuzzyIndex {
+  const existing = fuzzyIndices.get(cache);
+  if (existing && existing.entriesRef === cache.entries) {
+    return existing;
+  }
+  const byKey = new Map<string, CacheEntry[]>();
+  const entries = cache.entries;
+  for (const key in entries) {
+    if (Object.hasOwn(entries, key)) {
+      addToFuzzyIndex(byKey, entries[key]);
+    }
+  }
+  const index: FuzzyIndex = { entriesRef: entries, byKey };
+  fuzzyIndices.set(cache, index);
+  return index;
+}
+
 export function getFuzzyCached(
   cache: TranslationCache,
   text: string,
@@ -464,27 +515,26 @@ export function getFuzzyCached(
   ttlMs: number = CACHE_TTL_MS,
   threshold: number = FUZZY_THRESHOLD
 ): { translation: string; similarity: number } | undefined {
-  const now = Date.now();
+  const index = getOrBuildFuzzyIndex(cache);
   const canonical = canonicalWhitespace(text);
+  const candidates = index.byKey.get(`${model}\0${canonical}`);
+  if (!candidates) return undefined;
+
+  const now = Date.now();
   let bestSim = threshold;
   let bestTranslation: string | undefined;
 
-  for (const entry of Object.values(cache.entries)) {
-    // Skip entries without stored source text (pre-v1.6.0 cache entries)
-    if (!entry.source) continue;
+  for (let i = 0; i < candidates.length; i++) {
+    const entry = candidates[i];
     // Skip expired
     if (now - entry.timestamp > ttlMs) continue;
-    // Skip different models
-    if (entry.model !== model) continue;
     // Skip different target languages (prevents cross-language contamination)
     if (entry.targetLang && entry.targetLang !== targetLang) continue;
-    // Skip sources that differ from the query in more than whitespace layout
-    if (canonicalWhitespace(entry.source) !== canonical) continue;
-    // Implied by the check above today, and kept so that loosening that check
-    // can never let a changed number, version or code span through.
-    if (!hasSameInvariantTokens(text, entry.source)) continue;
+    // Kept so that loosening the canonical index can never let a changed
+    // number, version or code span through.
+    if (!hasSameInvariantTokens(text, entry.source!)) continue;
 
-    const sim = similarity(text, entry.source);
+    const sim = similarity(text, entry.source!);
     if (sim > bestSim) {
       bestSim = sim;
       bestTranslation = entry.translation;

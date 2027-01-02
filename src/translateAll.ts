@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { translateMarkdown, type TranslateMarkdownOptions } from "./translateMarkdown.js";
+import { OllamaClient } from "./ollama.js";
 import { Semaphore } from "./semaphore.js";
 import {
   loadPolyglotColabConfig,
@@ -715,7 +716,9 @@ export function checkSourceNavBar(
 
 /**
  * Build a language nav bar HTML block.
- * For translated READMEs, replaces the self-link with "English" pointing to README.md.
+ * For the source README (`currentLangCode` omitted), prepends an "English" link
+ * matching scripts/translate-all.mjs; for translated READMEs, replaces the
+ * self-link with "English" pointing to README.md.
  */
 export function buildNavBar(
   languages: TargetLanguage[],
@@ -725,12 +728,16 @@ export function buildNavBar(
   const links = languages
     .filter((lang) => succeeded.has(lang.code))
     .map((lang) => {
-      const file = `README.${lang.file ?? lang.code}.md`;
+      const bcp47 = lang.file ?? lang.code;
+      const file = `README.${bcp47}.md`;
       if (lang.code === currentLangCode) {
-        return `<a href="README.md">English</a>`;
+        return `<a href="README.md" lang="en">English</a>`;
       }
-      return `<a href="${file}">${lang.label}</a>`;
+      return `<a href="${file}" lang="${bcp47}">${lang.label}</a>`;
     });
+  if (currentLangCode === undefined && links.length > 0) {
+    links.unshift(`<a href="README.md" lang="en">English</a>`);
+  }
   return `<p align="center">\n  ${links.join(" | ")}\n</p>`;
 }
 
@@ -759,11 +766,14 @@ export async function translateAll(
   const concurrency = Math.min(3, Math.max(1, options.concurrency ?? 2));
   const addNavBar = options.navBar !== false;
 
-  // Resolve target languages
+  // Resolve target languages (normalize underscores e.g. pt_BR -> pt-br)
   let targets = TRANSLATE_ALL_LANGUAGES;
   if (options.targetLangs && options.targetLangs.length > 0) {
-    const codes = new Set(options.targetLangs.map((c) => c.toLowerCase()));
-    targets = TRANSLATE_ALL_LANGUAGES.filter((l) => codes.has(l.code));
+    const keys = new Set(options.targetLangs.map((c) => c.trim().toLowerCase().replace(/_/g, "-")));
+    targets = TRANSLATE_ALL_LANGUAGES.filter((l) =>
+      keys.has(l.code.toLowerCase()) ||
+      (l.file !== undefined && keys.has(l.file.toLowerCase()))
+    );
   }
 
   const start = Date.now();
@@ -841,6 +851,7 @@ export async function translateAll(
     }
   } else {
     const sem = new Semaphore(concurrency);
+    const sharedClient = new OllamaClient();
 
     // Translate all languages with semaphore-limited concurrency
     const promises = targets.map(async (lang) => {
@@ -849,6 +860,7 @@ export async function translateAll(
       try {
         const translateOptions: TranslateMarkdownOptions = {
           model: options.model,
+          client: sharedClient,
           cache: false, // no file-based cache in MCP tool mode
           terms: options.terms,
           pins: options.pins,
