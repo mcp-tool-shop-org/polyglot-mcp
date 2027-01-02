@@ -49,6 +49,8 @@ const FALSE_VALUES = new Set(["0", "false", "no", "off"]);
 export interface TranslateOllamaLike {
   ensureRunning(): Promise<boolean>;
   ensureModel(model: string): Promise<boolean>;
+  /** Optional combined readiness check that avoids duplicate /api/tags probes. */
+  ensureReady?(model: string): Promise<"ok" | "ollama_unavailable" | "model_pull_failed">;
   generate(req: OllamaGenerateRequest): Promise<OllamaGenerateResponse>;
   generateStream(req: OllamaGenerateRequest, onToken: StreamCallback): Promise<OllamaGenerateResponse>;
   listModels(): Promise<OllamaModel[]>;

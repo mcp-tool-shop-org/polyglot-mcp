@@ -371,8 +371,8 @@ describe("translate-all.mjs — verified written files nav bar (polyglot-mcp#65)
       });
       expect(r.code).toBe(1);
       const srcAfter = readFileSync(readme, "utf-8");
-      expect(srcAfter).toContain('<a href="README.ja.md">日本語</a>');
-      expect(srcAfter).toContain('<a href="README.pt-BR.md">Português (BR)</a>');
+      expect(srcAfter).toContain('<a href="README.ja.md" lang="ja">日本語</a>');
+      expect(srcAfter).toContain('<a href="README.pt-BR.md" lang="pt-BR">Português (BR)</a>');
 
       const summary = parseSummary(r.stdout);
       const ja = summary.results.find((x: { lang: string }) => x.lang === "ja");
@@ -381,8 +381,8 @@ describe("translate-all.mjs — verified written files nav bar (polyglot-mcp#65)
       expect(pt.status).toBe("written-after-error");
 
       const jaAfter = readFileSync(join(dir, "README.ja.md"), "utf-8");
-      expect(jaAfter).toContain('<a href="README.md">English</a>');
-      expect(jaAfter).toContain('<a href="README.pt-BR.md">Português (BR)</a>');
+      expect(jaAfter).toContain('<a href="README.md" lang="en">English</a>');
+      expect(jaAfter).toContain('<a href="README.pt-BR.md" lang="pt-BR">Português (BR)</a>');
     } finally {
       cleanup();
     }
@@ -407,7 +407,7 @@ describe("translate-all.mjs — verified written files nav bar (polyglot-mcp#65)
       const srcAfter = readFileSync(readme, "utf-8");
       expect(srcAfter).not.toContain("README.ja.md");
       expect(srcAfter).not.toContain("README.zh.md");
-      expect(srcAfter).toContain('<a href="README.es.md">Español</a>');
+      expect(srcAfter).toContain('<a href="README.es.md" lang="es">Español</a>');
 
       expect(summary.writtenUnverified).toEqual(
         expect.arrayContaining([
@@ -442,7 +442,7 @@ describe("translate-all.mjs — verified written files nav bar (polyglot-mcp#65)
 
       const srcAfter = readFileSync(readme, "utf-8");
       expect(srcAfter).not.toContain("README.ja.md");
-      expect(srcAfter).toContain('<a href="README.es.md">Español</a>');
+      expect(srcAfter).toContain('<a href="README.es.md" lang="es">Español</a>');
     } finally {
       cleanup();
     }
@@ -461,7 +461,7 @@ describe("translate-all.mjs — verified written files nav bar (polyglot-mcp#65)
 
       const expectedSourceNav = [
         '<p align="center">',
-        '  <a href="README.md">English</a> | <a href="README.ja.md">日本語</a> | <a href="README.zh.md">中文</a> | <a href="README.es.md">Español</a> | <a href="README.fr.md">Français</a> | <a href="README.hi.md">हिन्दी</a> | <a href="README.it.md">Italiano</a> | <a href="README.pt-BR.md">Português (BR)</a>',
+        '  <a href="README.md" lang="en">English</a> | <a href="README.ja.md" lang="ja">日本語</a> | <a href="README.zh.md" lang="zh">中文</a> | <a href="README.es.md" lang="es">Español</a> | <a href="README.fr.md" lang="fr">Français</a> | <a href="README.hi.md" lang="hi">हिन्दी</a> | <a href="README.it.md" lang="it">Italiano</a> | <a href="README.pt-BR.md" lang="pt-BR">Português (BR)</a>',
         "</p>",
       ].join("\n");
       const srcAfter = readFileSync(readme, "utf-8");
@@ -520,9 +520,9 @@ describe("translate-all.mjs — verified written files nav bar (polyglot-mcp#65)
       expect(summary.results.every((x: { status: string }) => x.status === "ok")).toBe(true);
 
       const srcAfter = readFileSync(readme, "utf-8");
-      expect(srcAfter).toContain('<a href="README.ja.md">日本語</a>');
-      expect(srcAfter).toContain('<a href="README.es.md">Español</a>');
-      expect(srcAfter).toContain('<a href="README.pt-BR.md">Português (BR)</a>');
+      expect(srcAfter).toContain('<a href="README.ja.md" lang="ja">日本語</a>');
+      expect(srcAfter).toContain('<a href="README.es.md" lang="es">Español</a>');
+      expect(srcAfter).toContain('<a href="README.pt-BR.md" lang="pt-BR">Português (BR)</a>');
     } finally {
       cleanup();
     }
@@ -547,7 +547,7 @@ describe("translate-all.mjs — verified written files nav bar (polyglot-mcp#65)
 
       const srcAfter = readFileSync(readme, "utf-8");
       expect(srcAfter).not.toContain("README.ja.md");
-      expect(srcAfter).toContain('<a href="README.es.md">Español</a>');
+      expect(srcAfter).toContain('<a href="README.es.md" lang="es">Español</a>');
     } finally {
       cleanup();
     }
@@ -568,7 +568,7 @@ describe("translate-all.mjs — verified written files nav bar (polyglot-mcp#65)
 
       const srcAfter = readFileSync(readme, "utf-8");
       expect(srcAfter).not.toContain("README.ja.md");
-      expect(srcAfter).toContain('<a href="README.es.md">Español</a>');
+      expect(srcAfter).toContain('<a href="README.es.md" lang="es">Español</a>');
     } finally {
       cleanup();
     }
@@ -595,9 +595,9 @@ describe("translate-all.mjs — verified written files nav bar (polyglot-mcp#65)
       expect(summary.navBarCheck.presentInNavBar).toContain("ja");
 
       const srcAfter = readFileSync(readme, "utf-8");
-      expect(srcAfter).toContain('<a href="README.ja.md">日本語</a>');
-      expect(srcAfter).toContain('<a href="README.es.md">Español</a>');
-      expect(srcAfter).toContain('<a href="README.pt-BR.md">Português (BR)</a>');
+      expect(srcAfter).toContain('<a href="README.ja.md" lang="ja">日本語</a>');
+      expect(srcAfter).toContain('<a href="README.es.md" lang="es">Español</a>');
+      expect(srcAfter).toContain('<a href="README.pt-BR.md" lang="pt-BR">Português (BR)</a>');
     } finally {
       cleanup();
     }
@@ -665,20 +665,8 @@ describe("polyglot-mcp#59 — child exit and post-write silence watchdog", () =>
           const payload = JSON.stringify({
             models: [{ name: "translategemma:27b", size: 1, digest: "x", modified_at: "" }],
           });
-          if (tagsCalls % 2 === 1) {
-            // Availability probe (isAvailable): write headers + payload and keep
-            // the stream actively open so an unconsumed response body holds its socket ref'd.
-            res.writeHead(200);
-            res.write(payload);
-            const iv = setInterval(() => {
-              if (!res.destroyed) res.write(" ");
-            }, 150);
-            iv.unref();
-            req.on("close", () => clearInterval(iv));
-            res.on("close", () => clearInterval(iv));
-            return;
-          }
-          // Model listing probe (listModels): complete JSON response on keep-alive socket.
+          // Complete JSON response on a keep-alive TCP socket (matches Ollama /api/tags).
+          res.writeHead(200);
           res.end(payload);
           return;
         }
@@ -878,7 +866,7 @@ describe("polyglot-mcp#59 — child exit and post-write silence watchdog", () =>
       expect(r.stderr).toContain("DONE_AFTER_SILENCE");
 
       const srcAfter = readFileSync(readme, "utf-8");
-      expect(srcAfter).toContain('<a href="README.ja.md">日本語</a>');
+      expect(srcAfter).toContain('<a href="README.ja.md" lang="ja">日本語</a>');
     } finally {
       cleanup();
     }
@@ -914,7 +902,7 @@ describe("polyglot-mcp#59 — child exit and post-write silence watchdog", () =>
 
       const srcAfter = readFileSync(readme, "utf-8");
       expect(srcAfter).not.toContain("README.ja.md");
-      expect(srcAfter).toContain('<a href="README.es.md">Español</a>');
+      expect(srcAfter).toContain('<a href="README.es.md" lang="es">Español</a>');
     } finally {
       cleanup();
     }

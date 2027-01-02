@@ -51,11 +51,11 @@ PINNED_REMOTE_RUNNER_SHA="834e669de7f611c8d3b0e24dcd65c568c0d97a2bafb6080b235ea9
 PINNED_COLAB_WINDOW_SHA="580b5d34c73491a3625185e8d8b8572bce189cdc528bcf2c4f735eb176374f08"
 PINNED_BUNDLE_NOW_SHA="dadc1f2956cd84d357506b1397c39f83dd2ab5541081a5db3f557ba6258d1db8"
 PINNED_COMPARE_SHA="1ebd61b21583133d8baa38acb333dac2b41f19dfb19df435a19e77bf8a3cda25"
-PINNED_TRANSLATE_ALL_SHA="85981cb0b5a5b22fc1336c9d8c69b8b6ec81dfb77f31af396ef80210be8fa011"
+PINNED_TRANSLATE_ALL_SHA="fd2ed017b0759d09c4f2eb6246124acc818a142f350737e5386460c67ae77901"
 PINNED_TRANSLATE_README_SHA="6d344ef104c49f8bbb47d76bd31efed370424fb4fce32332fd51fcf90de914f9"
 PINNED_PACKAGE_JSON_SHA="a520c88465858a7b3b0b7388c00bf0abc7c09e1979739ec54bebea49800a3662"
 PINNED_PACKAGE_LOCK_SHA="b2747ee4e17a2c87f4da5034f1f243020fea19dce805fba78adae1c68a8d8a3d"
-PINNED_SELF_SHA="e12e4bf6ee8d6dd8b769cc1c00aa6b538a5cb4a04f0bd3fc243b4229286fba9a"
+PINNED_SELF_SHA="128f5d8e4d25a6789ee7ea1bd570269edd4ecafd06a6a6f750d35e1d9f348094"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -1940,8 +1940,8 @@ for slot in slots:
     if drop_lang:
         drop_file = lang_file_map.get(drop_lang, f"README.{drop_lang}.md")
         txt = src_readme.read_text(encoding="utf-8")
-        txt = _re.sub(rf'\s*\|\s*<a href="{_re.escape(drop_file)}">[^<]*</a>', "", txt)
-        txt = _re.sub(rf'<a href="{_re.escape(drop_file)}">[^<]*</a>\s*\|\s*', "", txt)
+        txt = _re.sub(rf'\s*\|\s*<a href="{_re.escape(drop_file)}"[^>]*>[^<]*</a>', "", txt)
+        txt = _re.sub(rf'<a href="{_re.escape(drop_file)}"[^>]*>[^<]*</a>\s*\|\s*', "", txt)
         src_readme.write_text(txt, encoding="utf-8")
 
     # Adopt #67's receipt & structural verification rule + #65 nav-bar check in the Colab lane. The script only

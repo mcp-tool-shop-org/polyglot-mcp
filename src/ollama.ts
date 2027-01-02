@@ -66,6 +66,8 @@ export class OllamaClient {
   private apiKey?: string;
   /** True when authenticating to a remote (cloud) host with a Bearer key. */
   readonly cloud: boolean;
+  private verifiedRunning = false;
+  private verifiedModels = new Set<string>();
   constructor(baseUrl: string = process.env.OLLAMA_HOST || "http://localhost:11434") {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
     const key = process.env.OLLAMA_API_KEY?.trim();
@@ -412,6 +414,39 @@ export class OllamaClient {
     return models.some(
       (m) => m.name === name || m.name.startsWith(name + ":")
     );
+  }
+
+  /**
+   * Combined readiness check: verifies Ollama is reachable and `model` is
+   * available in a single `/api/tags` probe, caching verified state on this
+   * client instance so multi-language and fallback retries skip repeated probes.
+   */
+  async ensureReady(model: string): Promise<"ok" | "ollama_unavailable" | "model_pull_failed"> {
+    if (this.verifiedRunning && (this.cloud || this.verifiedModels.has(model))) {
+      return "ok";
+    }
+    if (this.cloud) {
+      if (!(await this.ensureRunning())) return "ollama_unavailable";
+      this.verifiedRunning = true;
+      return "ok";
+    }
+    try {
+      const models = await this.listModels();
+      this.verifiedRunning = true;
+      if (models.some((m) => m.name === model || m.name.startsWith(model + ":"))) {
+        this.verifiedModels.add(model);
+        return "ok";
+      }
+      if (!(await this.ensureModel(model))) return "model_pull_failed";
+      this.verifiedModels.add(model);
+      return "ok";
+    } catch {
+      if (!(await this.ensureRunning())) return "ollama_unavailable";
+      this.verifiedRunning = true;
+      if (!(await this.ensureModel(model))) return "model_pull_failed";
+      this.verifiedModels.add(model);
+      return "ok";
+    }
   }
 
   /** Start Ollama if not already running. Returns true if it became available. */
